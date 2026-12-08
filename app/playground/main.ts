@@ -1,6 +1,7 @@
 // A playground for the Job Runner: real film, real palette math, and switches for the choices that are felt, not argued.
 // Not the app's design.
 import { createRunner, type Tools, type View } from '../job-runner/runner.ts';
+import { drawStrip, makeStrip, type Strip } from './strip.ts';
 
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -14,7 +15,6 @@ const patience = $<HTMLInputElement>('patience');
 const slow = $<HTMLSelectElement>('slow');
 const trouble = $<HTMLSelectElement>('trouble');
 const SEATS = 2;
-const SHOTS = 160;
 const wasm = WebAssembly.compileStreaming(
   fetch('/color-core-wasm/pkg-web/color_core_wasm_bg.wasm')
 );
@@ -111,6 +111,7 @@ async function study(
   { input, signal }: Tools<unknown>
 ) {
   const { t, n, asked } = input as Moment;
+  const held = performance.now() - asked; // paused before this go at it, if it was
   await until(
     film,
     'seeked',
@@ -130,38 +131,15 @@ async function study(
       ? { kind, frame, k: n, wasm: await wasm }
       : { kind, frame, levels: n };
   const { ok, ms, samples } = await inWorker(message, signal);
-  return { t, n, result: ok, ms, samples, waited: performance.now() - asked };
-}
-
-// The strip is made in pieces that are kept, so pausing it loses nothing. It has its own quiet copy of the film.
-const reel = document.createElement('video');
-reel.muted = true;
-reel.preload = 'auto';
-type Strip = { canvas: OffscreenCanvas; done: number; src: string };
-async function strip({ input, signal, saved, save }: Tools<unknown>) {
-  const { src } = input as { src: string };
-  const made = (saved as Strip | undefined) ?? {
-    canvas: new OffscreenCanvas(SHOTS * 8, 72),
-    done: 0,
-    src,
+  return {
+    t,
+    n,
+    result: ok,
+    ms,
+    samples,
+    held,
+    waited: performance.now() - asked,
   };
-  const draw = made.canvas.getContext('2d')!;
-  if (reel.src !== src) reel.src = src;
-  await until(reel, 'loadeddata', () => reel.readyState >= 2, signal);
-  for (let i = made.done; i < SHOTS; i += 1) {
-    const at = ((i + 0.5) / SHOTS) * reel.duration;
-    reel.currentTime = at;
-    await until(
-      reel,
-      'seeked',
-      () => !reel.seeking && Math.abs(reel.currentTime - at) < 0.001,
-      signal
-    );
-    draw.drawImage(reel, i * 8, 0, 8, 72);
-    made.done = i + 1;
-    save(made);
-  }
-  return made;
 }
 
 const runner = createRunner({
@@ -176,7 +154,7 @@ const runner = createRunner({
   work: {
     palette: (tools) => study('palette', tools),
     notan: (tools) => study('notan', tools),
-    strip,
+    strip: makeStrip,
   },
   limitMs: 120_000,
   stopMs: 1000,
@@ -234,6 +212,7 @@ function paint() {
         n: number;
         result: { share: number; rgb: { r: number; g: number; b: number } }[];
         ms: number;
+        held: number;
         waited: number;
       }
     | undefined;
@@ -248,7 +227,10 @@ function paint() {
       })
     );
     $('timing').textContent =
-      `The last palette arrived ${Math.round(palette.waited)} ms after you asked. The math took ${Math.round(palette.ms)} ms of that.`;
+      `The last palette took ${Math.round(palette.waited - palette.held)} ms, and the math was ${Math.round(palette.ms)} ms of that.` +
+      (palette.held > 50
+        ? ` Before that it waited ${Math.round(palette.held)} ms for its turn, or for you to come back to this page.`
+        : '');
   }
   const notan = views.notan.value as
     | { t: number; n: number; result: ImageData }
@@ -263,10 +245,13 @@ function paint() {
     canvas.getContext('2d')!.putImageData(notan.result, 0, 0);
   }
   const made = (views.strip.value ?? views.strip.pieces) as Strip | undefined;
-  if (made)
-    $<HTMLCanvasElement>('strip')
-      .getContext('2d')!
-      .drawImage(made.canvas, 0, 0);
+  const drawn = made ? `${film.src} ${made.done}` : '';
+  if ($('strip').dataset.drawn !== drawn) {
+    $('strip').dataset.drawn = drawn;
+    const to = $<HTMLCanvasElement>('strip').getContext('2d')!;
+    if (made) drawStrip(to, made);
+    else to.clearRect(0, 0, to.canvas.width, to.canvas.height);
+  }
   const seat = (i: number) => {
     const job = running[i];
     return job ? `${job.study}${job.live ? '' : ' (stopping)'}` : 'free';
@@ -280,17 +265,20 @@ function paint() {
 }
 runner.subscribe(paint);
 
-function open(src: string) {
+function open(src: string, filmId: Promise<string>) {
   runner.close();
   target = null;
-  $('strip').dataset.src = src;
   film.src = src;
+  const here = film.src;
   film.addEventListener(
     'loadeddata',
     () => {
       scrub.max = String(film.duration - 0.1); // the very end is not a frame you can seek to
       scrub.value = String(film.duration / 3);
-      runner.ask('strip', { src: film.src });
+      void filmId.then(
+        (id) =>
+          film.src === here && runner.ask('strip', { src: film.src, film: id })
+      );
       moved();
     },
     { once: true }
@@ -321,7 +309,11 @@ for (const input of document.querySelectorAll<HTMLInputElement>(
 }
 $<HTMLInputElement>('file').onchange = (event) => {
   const file = (event.target as HTMLInputElement).files?.[0];
-  if (file) open(URL.createObjectURL(file));
+  if (file)
+    open(
+      URL.createObjectURL(file),
+      Promise.resolve(`${file.name}/${file.size}/${file.lastModified}`)
+    );
 };
 Object.assign(window, {
   playground: {
@@ -336,5 +328,9 @@ film.addEventListener(
   () =>
     ($('timing').textContent = 'No film here. Choose one of your own below.')
 );
-open('/film');
+const servedFilm = fetch('/film', { method: 'HEAD' }).then(
+  ({ headers }) =>
+    `served/${headers.get('content-length')}/${headers.get('last-modified')}`
+);
+open('/film', servedFilm);
 paint();

@@ -162,33 +162,97 @@ try {
   await page.waitForTimeout(300); // let the fade end
   if (shots) await page.screenshot({ path: path.join(shots, 'colors.png') });
 
-  console.log('Pausing');
-  if ((await status('strip')) === 'ready')
-    await page.reload().then(() => settled('palette'));
-  const done = () =>
-    page.evaluate(
-      () =>
-        globalThis.playground.runner.view('strip').pieces?.done ??
-        (globalThis.playground.runner.view('strip').value ? 160 : 0)
+  console.log('The film strip, for someone who has never opened this film');
+  // A new context has an empty memory, so the strip is really made.
+  const visitor = await browser.newContext({
+    viewport: { width: 1000, height: 1100 },
+  });
+  const fresh = await visitor.newPage();
+  fresh.on('pageerror', (e) => errors.push(String(e)));
+  const strip = () =>
+    fresh.evaluate(() => {
+      const { status, pieces, value } =
+        globalThis.playground.runner.view('strip');
+      return { status, done: (value ?? pieces)?.done ?? 0 };
+    });
+  const reach = (n) =>
+    fresh.waitForFunction(
+      (least) => {
+        const { pieces, value } = globalThis.playground.runner.view('strip');
+        return ((value ?? pieces)?.done ?? 0) >= least;
+      },
+      n,
+      { timeout: 60_000, polling: 'raf' }
     );
-  await page.waitForFunction(
-    () => (globalThis.playground.runner.view('strip').pieces?.done ?? 0) > 5
-  );
-  await page.click('#go-values');
-  await settled('notan');
-  const left = await done();
-  await page.waitForTimeout(700);
+  /** The strip as drawn: how many of its 160 columns have a picture, and a fingerprint of the pixels. */
+  const picture = () =>
+    fresh.evaluate(() => {
+      const canvas = document.getElementById('strip');
+      const { data } = canvas
+        .getContext('2d')
+        .getImageData(0, 0, canvas.width, canvas.height);
+      let filled = 0;
+      let print = 0;
+      for (let x = 0; x < 160; x += 1)
+        filled += data[(36 * canvas.width + x * 8 + 4) * 4 + 3] > 0 ? 1 : 0;
+      for (const byte of data) print = (Math.imul(print, 31) + byte) | 0;
+      return { filled, print };
+    });
+  const opened = Date.now();
+  await fresh.goto(`http://localhost:${port}/`);
+  await reach(20);
+  const gap = await fresh.evaluate(() => {
+    const { pieces, value } = globalThis.playground.runner.view('strip');
+    let widest = 0;
+    let run = 0;
+    for (const here of (value ?? pieces).have)
+      widest = Math.max(widest, (run = here ? 0 : run + 1));
+    return widest;
+  });
   check(
-    (await status('strip')) === 'paused' &&
-      (await done()) === left &&
-      left < 160,
-    `the strip stands still while you are away, at ${left} of 160`
+    gap <= 20,
+    `20 shots in, after ${Date.now() - opened} ms, they cover the whole film: no gap wider than ${gap} of 160`
   );
-  if (shots) await page.screenshot({ path: path.join(shots, 'values.png') });
-  await page.click('#go-colors');
-  const back = await done();
-  await settled('strip', 60_000);
-  check(back >= left, `and carries on from ${back}, not from the start`);
+  await fresh.click('#go-values');
+  const left = await strip();
+  await fresh.waitForTimeout(700);
+  const still = await strip();
+  check(
+    still.status === 'paused' && still.done === left.done && left.done < 160,
+    `it stands still while you are away, at ${left.done} of 160`
+  );
+  await fresh.click('#go-colors');
+  const back = await strip();
+  check(
+    back.done >= left.done,
+    `and carries on from ${back.done}, not from the start`
+  );
+
+  await reach(80);
+  await fresh.waitForTimeout(0);
+  await fresh.reload();
+  await reach(1);
+  const half = await strip();
+  check(
+    half.done >= 40,
+    `refreshed part-way, it picks up at ${half.done} of 160`
+  );
+  await reach(160);
+  await fresh.waitForFunction(
+    () => document.getElementById('strip').dataset.status === 'ready'
+  );
+  const whole = await picture();
+  await fresh.waitForTimeout(500); // it is put away just after it is shown
+  const again = Date.now();
+  await fresh.reload();
+  await reach(160);
+  const ms = Date.now() - again;
+  const same = await picture();
+  check(
+    same.print === whole.print && same.filled === 160,
+    `refreshed when finished, the same strip is back ${ms} ms after the refresh`
+  );
+  await visitor.close();
 
   console.log('Failing');
   await page.selectOption('#trouble', 'once');

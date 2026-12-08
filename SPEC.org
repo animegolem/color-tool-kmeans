@@ -49,6 +49,11 @@ The Job Runner's rules, accepted in its model and checked in its code (=app/job-
 - Only a result that is still wanted arrives.
 - A failed job is tried once more by itself. If it fails again, it says so and waits for Retry (Golem, 2026-12-08).
 - When the user stops, everything on screen arrives or says it failed.
+- Leaving a page pauses its work, and coming back carries on from what was kept. Golem leaned this way, and after
+  playing with it: "in practice it's so fast it barely comes up" (2026-12-08). Carrying on stays a checked alternative.
+- While a result is being replaced, the old one stays up, faded 25% to the paper, with no wait first (Golem, by feel,
+  2026-12-08).
+- A film's strip is kept between visits, and shows the whole film coarsely before it sharpens.
 
 * UI Goals and Aesthetic Concept
 The September 2026 study design is the reference: =RAG/design-system/2026-09/= and the design bundles under
@@ -124,11 +129,6 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
 ** TODO Set up the T3 Code orchestrator so Argon can take delegated work
 
 * Open Questions
-- Golem leans to pausing a page's work when you leave it, and wants to feel it first. Both ways are built and checked;
-  the playground has the switch. Decides: Golem.
-- How a result still being replaced looks. Golem: "maybe just dim slightly while loading". Fading to pale paper turns a
-  dark palette light, which misleads in a colour tool, so the playground darkens by default, after a short wait.
-  Decides: Golem, by eye.
 - Where the website is hosted. Decides: Golem.
 - Whether the value study (notan) and Batch's grid composition move into =color-core= or into the page.
   Today both are native-only, in =tauri-app/src-tauri=. Decides: the build.
@@ -143,6 +143,16 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
   export page." Decides: Golem, after a prototype.
 
 * What We've Proven
+** 2026-12-08 A film strip that is remembered
+- Why: Golem, playing: "the film strip loads in slowly and doesn't maintain it's state and reloads".
+- Tried: shots in coarse-first order from two readers, kept in the browser's storage (IndexedDB, 20 films). Raced
+  against the old strip, 8 cold browsers each, alternating, 160 shots of a two-minute 1080p film, load average 47 to 113.
+- Showed, all 160 shots, middle and range: the first time 1.8 s (1.6 to 3.4) against 2.0 s (1.7 to 2.2), so no real
+  gain. After a refresh 0.05 s (0.04 to 0.08) against 1.8 s. The 20 shots that span the film are there after about 0.4 s.
+- Not shown: longer films. Under a load average near 230 the first strip took 7 to 14 s.
+- Earlier timings that gave two readers 1.4 s against 5 to 6 s for one were wrong: they ran one after another in one
+  page, so the later ones read a film already loaded.
+
 ** 2026-12-08 The Job Runner keeps up with a two-minute film in Chrome
 - Tried: the playground (=app/playground/=): a 1080p H.264 film, =color-core= as WebAssembly, a strip of 160 frames
   made alongside, in headless Chrome on a busy M-series Mac (load average about 100 on 16 cores).

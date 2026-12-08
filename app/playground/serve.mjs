@@ -57,7 +57,7 @@ const server = createServer((req, res) => {
 // Seeking needs byte ranges.
 function sendFilm(req, res) {
   if (!film || !existsSync(film)) return res.writeHead(404).end();
-  const { size } = statSync(film);
+  const { size, mtime } = statSync(film);
   const range = /bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '');
   const from = range ? Number(range[1]) : 0;
   const to = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
@@ -66,6 +66,7 @@ function sendFilm(req, res) {
   const head = {
     'content-type': film.endsWith('.webm') ? 'video/webm' : 'video/mp4',
     'accept-ranges': 'bytes',
+    'last-modified': mtime.toUTCString(),
     'content-length': to - from + 1,
   };
   if (range) head['content-range'] = `bytes ${from}-${to}/${size}`;
