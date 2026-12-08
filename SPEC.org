@@ -100,8 +100,11 @@ proposed until the first proof shows it.
 ** TODO Redraw the September design in Paper, and review it with Golem
 Colors and Values first, from =RAG/design-system/2026-09/= and the running 1.x app.
 ** TODO Write the 2.0 TLA+ specification
-After the design rounds. Candidate machines: media and selection, the Job Runner, the video playhead,
-preferences, and the screen states the design defines.
+Golem, 2026-11-21: the technical part first, so the machines that don't depend on the layout come before the design
+rounds end.
+- Job Runner: drafted in =specs/JobRunner.tla=, drawn in =specs/chart/strip.svg=. Its rules wait on Golem's answers
+  (Open Questions).
+- To write: media and selection, the video playhead, preferences, and the screen states the design defines.
 ** TODO First proof: scrub a two-minute MP4 and keep up
 In Chrome and in the Electron app: the palette follows within half a second of the scrub stopping, and
 superseded Jobs never pile up.
@@ -112,6 +115,12 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
 ** TODO Set up the T3 Code orchestrator so Argon can take delegated work
 
 * Open Questions
+- The Job Runner model assumes these, and each is Golem's to accept or change:
+  - Work for a page you left carries on quietly, and gives way at once to work for the page you are on.
+  - The old result stays up, marked as old, until the new one arrives.
+  - A failure says so and waits for Retry. Nothing retries by itself.
+- A job stopped for something more urgent starts again from nothing in the model. A long strip should be made in
+  pieces that are kept, so a busy minute of scrubbing does not throw it away. Decides: the build.
 - Where the website is hosted. Decides: Golem.
 - Whether the value study (notan) and Batch's grid composition move into =color-core= or into the page.
   Today both are native-only, in =tauri-app/src-tauri=. Decides: the build.
@@ -126,6 +135,17 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
   export page." Decides: Golem, after a prototype.
 
 * What We've Proven
+** 2026-12-08 The Job Runner design holds up, as a model
+- Tried: =specs/JobRunner.tla=, checked by TLC 1.7.4 in every order of events within 3 studies, 2 pages, 4 asks,
+  2 page moves or closes, and 1 or 2 jobs at once.
+- Showed: seven rules hold. Never more jobs than seats; nothing runs on that you moved past; no study runs twice at
+  once; on-screen work never waits behind a page you left; nothing asked for is forgotten; only what you want
+  arrives; and if you stop touching the app, everything arrives or says it failed. Each rule breaks under its
+  own planted fault, and the busy situations the rules are about are reached.
+- Found on the way: never interrupting background work is not enough. Two jobs started on one page can hold both
+  seats after you leave, and block the page you went to. So the Runner has to be able to stop them.
+- Classically verified, bounded, about the model only. There is no code yet, and it assumes every job ends.
+- Rerun: =node specs/check.mjs= (about 15 seconds).
 ** 2026-12-08 The 1.x gate was recovered whole, and is now in git
 - Tried: the gate's folder (=~/RAG/Skills=, never versioned) was gone, so its files were rebuilt by replaying the
   edits in the November session transcript.
