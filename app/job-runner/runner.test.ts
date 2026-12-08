@@ -45,6 +45,7 @@ test('a failure is tried once more by itself, then says so and waits for Retry',
   await turns();
   assert.deepEqual(runner.view('palette'), {
     value: 'fine',
+    pieces: undefined,
     old: false,
     status: 'ready',
     error: undefined,
@@ -89,6 +90,7 @@ test('the old result stays up, marked old, until the new one arrives', async () 
   await turns();
   assert.deepEqual(runner.view('palette'), {
     value: 'first',
+    pieces: undefined,
     old: true,
     status: 'working',
     error: undefined,
@@ -97,6 +99,7 @@ test('the old result stays up, marked old, until the new one arrives', async () 
   await turns();
   assert.deepEqual(runner.view('palette'), {
     value: 'second',
+    pieces: undefined,
     old: false,
     status: 'ready',
     error: undefined,

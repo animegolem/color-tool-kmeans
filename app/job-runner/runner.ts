@@ -33,6 +33,8 @@ export type Options = Policy & {
 export type View = {
   /** The last result that arrived, or undefined. */
   value: unknown;
+  /** What the current job has finished so far, if it saves pieces. */
+  pieces: unknown;
   /** The value is for something older than what is wanted now: show it dimmed. */
   old: boolean;
   status: 'empty' | 'working' | 'paused' | 'ready' | 'failed';
@@ -93,6 +95,10 @@ export function createRunner(options: Options) {
       if (!same) begin(job.id, job.study, job.ver);
       else if (was.live && !job.live) seats.get(job.id)!.halt();
     }
+    tell();
+  }
+
+  function tell() {
     for (const listener of [...listeners]) listener();
   }
 
@@ -144,7 +150,9 @@ export function createRunner(options: Options) {
       signal: abort.signal,
       saved: cell.saved,
       save: (pieces) => {
-        if (!over && wanted() && cell.maker === abort) cell.saved = pieces;
+        if (over || !wanted() || cell.maker !== abort) return;
+        cell.saved = pieces;
+        tell();
       },
     };
     // Start on a fresh turn, so a job can never settle inside the step that started it.
@@ -181,7 +189,7 @@ export function createRunner(options: Options) {
       apply({ type: 'go', page: facts.page });
     },
     view(study: string): View {
-      const { value, error } = cells.get(study)!;
+      const { value, error, saved } = cells.get(study)!;
       const want = facts.want[study];
       const ready = want !== 0 && facts.shown[study] === want;
       const live = facts.running.some((j) => j.live && j.study === study);
@@ -200,6 +208,7 @@ export function createRunner(options: Options) {
                 : 'paused';
       return {
         value,
+        pieces: saved,
         old: value !== undefined && !ready,
         status,
         error: given ? error : undefined,

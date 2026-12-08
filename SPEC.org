@@ -41,6 +41,15 @@ Values come first, then Batch and Exports.
   results are still wanted.
   /Avoid/: scheduler, queue, worker pool
 
+* Invariants and Hard Constraints
+The Job Runner's rules, accepted in its model and checked in its code (=app/job-runner/=):
+- Never more jobs than seats, counting the ones still stopping.
+- Nothing runs on that the user has moved past, and no study runs twice at once.
+- Work for the page on screen never waits behind work for a page the user left.
+- Only a result that is still wanted arrives.
+- A failed job is tried once more by itself. If it fails again, it says so and waits for Retry (Golem, 2026-12-08).
+- When the user stops, everything on screen arrives or says it failed.
+
 * UI Goals and Aesthetic Concept
 The September 2026 study design is the reference: =RAG/design-system/2026-09/= and the design bundles under
 =RAG/=. It is redrawn in Paper and reviewed in rounds with Golem before the state machines are written, because
@@ -102,10 +111,10 @@ Colors and Values first, from =RAG/design-system/2026-09/= and the running 1.x a
 ** TODO Write the 2.0 TLA+ specification
 Golem, 2026-11-21: the technical part first, so the machines that don't depend on the layout come before the design
 rounds end.
-- Job Runner: drafted in =specs/JobRunner.tla=, drawn in =specs/chart/strip.svg=. Its rules wait on Golem's answers
-  (Open Questions).
+- Job Runner: =specs/JobRunner.tla=, drawn in =specs/chart/strip.svg=, and built in =app/job-runner/=.
 - To write: media and selection, the video playhead, preferences, and the screen states the design defines.
 ** TODO First proof: scrub a two-minute MP4 and keep up
+Shown in Chrome on 2026-12-08 (What We've Proven). Electron is still to do.
 In Chrome and in the Electron app: the palette follows within half a second of the scrub stopping, and
 superseded Jobs never pile up.
 ** TODO Commit the palette timing bench
@@ -115,12 +124,11 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
 ** TODO Set up the T3 Code orchestrator so Argon can take delegated work
 
 * Open Questions
-- The Job Runner model assumes these, and each is Golem's to accept or change:
-  - Work for a page you left carries on quietly, and gives way at once to work for the page you are on.
-  - The old result stays up, marked as old, until the new one arrives.
-  - A failure says so and waits for Retry. Nothing retries by itself.
-- A job stopped for something more urgent starts again from nothing in the model. A long strip should be made in
-  pieces that are kept, so a busy minute of scrubbing does not throw it away. Decides: the build.
+- Golem leans to pausing a page's work when you leave it, and wants to feel it first. Both ways are built and checked;
+  the playground has the switch. Decides: Golem.
+- How a result still being replaced looks. Golem: "maybe just dim slightly while loading". Fading to pale paper turns a
+  dark palette light, which misleads in a colour tool, so the playground darkens by default, after a short wait.
+  Decides: Golem, by eye.
 - Where the website is hosted. Decides: Golem.
 - Whether the value study (notan) and Batch's grid composition move into =color-core= or into the page.
   Today both are native-only, in =tauri-app/src-tauri=. Decides: the build.
@@ -135,6 +143,25 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
   export page." Decides: Golem, after a prototype.
 
 * What We've Proven
+** 2026-12-08 The Job Runner keeps up with a two-minute film in Chrome
+- Tried: the playground (=app/playground/=): a 1080p H.264 film, =color-core= as WebAssembly, a strip of 160 frames
+  made alongside, in headless Chrome on a busy M-series Mac (load average about 100 on 16 cores).
+- Showed: after a fast scrub, the palette for that moment usually arrived about 0.1 s after the last move at 16 colours,
+  and 0.2 to 0.4 s at 82, over 96,480 pixels. The half-second goal was missed in 2 of 7 runs, by single scrubs of 550
+  to 588 ms, with the load average above 110. So it is met in the ordinary case, and not yet shown on a quiet machine.
+  At 82 colours nearly all of the wait is the math, so that is what to speed up.
+- Never more than 2 workers. The palette's average colour equals the frame's. Leaving a page stopped its strip, and
+  coming back carried on from where it was. Hundreds of random actions left nothing stuck.
+- The code is the model: a walk of every state =plan.ts= can reach within the model's bounds gives TLC's four totals
+  exactly (34,485; 152,396; 31,269; 107,520). 1,500 random scripts with jobs that hang, crash or ignore being stopped
+  broke no rule, and neither did 20,000 more just before the last small change to =runner.ts=. 11 planted mistakes were
+  each caught.
+- Found by the fuzzer, and fixed: a job past its time limit gave up its seat before it had stopped.
+- Not shown: Electron, a real hand on the mouse, other machines, other formats. The notan there is a stand-in.
+- Also found: 1.x decoded the 2026-11-19 frame at 2200 pixels wide from a 1280-pixel film, so it analysed 170,500
+  samples where the film's own size would give 57,600. "The 1280x720 frame" below is the film's size, not the frame's.
+- Rerun: =node --test app/job-runner/*.test.ts= (=FUZZ_SEED= and =FUZZ_RUNS= for more), and
+  =node app/playground/e2e.mjs --film FILM.mp4= after =node scripts/wasm/build.mjs=.
 ** 2026-12-08 The Job Runner design holds up, as a model
 - Tried: =specs/JobRunner.tla=, checked by TLC 1.7.4 in every order of events within 3 studies, 2 pages, 4 asks,
   2 page moves or closes, and 1 or 2 jobs at once.
