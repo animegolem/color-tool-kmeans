@@ -28,20 +28,29 @@ const INVARIANTS = [
   'OnScreenFirst',
   'NothingForgotten',
 ];
-const PROPERTIES = ['OnlyWantedArrives', 'SettlesWhenQuiet'];
+const PROPERTIES = ['OnlyWantedArrives', 'OneMoreTry', 'SettlesWhenQuiet'];
+// planted fault: [the rule that must break, the leaving policy it is planted under]
 const FAULTS = {
-  noLimit: 'WorkIsBounded',
-  neverStop: 'NoStaleWork',
-  startBlind: 'NoDoubleWork',
-  ignorePage: 'OnScreenFirst',
-  neverPreempt: 'OnScreenFirst',
-  forgetOnStop: 'NothingForgotten',
-  showAnything: 'OnlyWantedArrives',
-  retryAlone: 'SettlesWhenQuiet',
+  noLimit: ['WorkIsBounded', 'carryOn'],
+  neverStop: ['NoStaleWork', 'pause'],
+  startBlind: ['NoDoubleWork', 'pause'],
+  ignorePage: ['OnScreenFirst', 'carryOn'],
+  neverPreempt: ['OnScreenFirst', 'carryOn'],
+  forgetOnStop: ['NothingForgotten', 'pause'],
+  forgetOnReturn: ['NothingForgotten', 'pause'],
+  showAnything: ['OnlyWantedArrives', 'pause'],
+  giveUpAtOnce: ['OneMoreTry', 'pause'],
+  retryForever: ['SettlesWhenQuiet', 'pause'],
 };
-const WITNESSES = ['NeverFull', 'NeverPreempts', 'NeverLate', 'NeverRecovers'];
+const WITNESSES = {
+  NeverFull: 'pause',
+  NeverPreempts: 'carryOn',
+  NeverLate: 'pause',
+  NeverRecovers: 'pause',
+  NeverPaused: 'pause',
+};
 
-function tlc(variant, seats, invariants, properties) {
+function tlc(variant, seats, leave, invariants, properties) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jobrunner-'));
   fs.copyFileSync(
     path.join(here, 'JobRunner.tla'),
@@ -49,7 +58,7 @@ function tlc(variant, seats, invariants, properties) {
   );
   const cfg = [
     'SPECIFICATION Spec',
-    `CONSTANTS Seats = ${seats} MaxAsks = 4 MaxMoves = 2 Variant = "${variant}"`,
+    `CONSTANTS Seats = ${seats} MaxAsks = 4 MaxMoves = 2 Leave = "${leave}" Variant = "${variant}"`,
     ...invariants.map((i) => `INVARIANT ${i}`),
     ...properties.map((p) => `PROPERTY ${p}`),
     'CHECK_DEADLOCK FALSE',
@@ -73,7 +82,9 @@ function tlc(variant, seats, invariants, properties) {
   fs.rmSync(dir, { recursive: true, force: true });
   const text = r.stdout;
   const steps = [...text.matchAll(/^State \d+: <(\w+)/gm)].map((m) => m[1]);
-  const states = text.match(/([\d,]+) distinct states found/)?.[1] ?? '?';
+  // TLC also prints running totals, so take the last one.
+  const states =
+    [...text.matchAll(/([\d,]+) distinct states found/g)].at(-1)?.[1] ?? '?';
   if (/No error has been found/.test(text)) return { outcome: 'holds', states };
   if (/is violated|was violated|were violated/.test(text))
     return { outcome: 'breaks', states, steps };
@@ -93,34 +104,45 @@ const line = (ok, text) => {
   if (!ok) bad += 1;
   console.log(`${ok ? '  ok  ' : '  BAD '} ${text}`);
 };
+const tail = (r) => r.text ?? r.steps?.join(' > ') ?? '';
 console.log('The design');
-for (const seats of [1, 2]) {
-  const r = tlc('design', seats, INVARIANTS, PROPERTIES);
-  line(
-    r.outcome === 'holds',
-    `${seats} at once: all ${INVARIANTS.length + PROPERTIES.length} rules, ${r.states} states: ${r.outcome} ${r.text ?? r.steps?.join(' > ') ?? ''}`
-  );
+for (const leave of ['pause', 'carryOn']) {
+  for (const seats of [1, 2]) {
+    const r = tlc('design', seats, leave, INVARIANTS, PROPERTIES);
+    line(
+      r.outcome === 'holds',
+      `leaving a page: ${leave}, ${seats} at once, ${r.states} states, all ${INVARIANTS.length + PROPERTIES.length} rules: ${r.outcome} ${tail(r)}`
+    );
+  }
 }
 console.log('Can each rule fail? One planted fault at a time, 2 at once');
-for (const [fault, rule] of Object.entries(FAULTS)) {
+for (const [fault, [rule, leave]] of Object.entries(FAULTS)) {
   const isProperty = PROPERTIES.includes(rule);
-  const r = tlc(fault, 2, isProperty ? [] : [rule], isProperty ? [rule] : []);
+  const r = tlc(
+    fault,
+    2,
+    leave,
+    isProperty ? [] : [rule],
+    isProperty ? [rule] : []
+  );
   line(
     r.outcome === 'breaks',
-    `${rule} under ${fault}: ${r.outcome} ${r.text ?? r.steps?.join(' > ') ?? ''}`
+    `${rule} under ${fault}: ${r.outcome} ${tail(r)}`
   );
 }
 console.log('Does the model reach the situations the rules are about?');
-for (const witness of WITNESSES) {
-  const r = tlc('design', 2, [witness], []);
+for (const [witness, leave] of Object.entries(WITNESSES)) {
+  const r = tlc('design', 2, leave, [witness], []);
   line(
     r.outcome === 'breaks',
-    `${witness} is false, as it should be: ${r.text ?? r.steps?.join(' > ') ?? r.outcome}`
+    `${witness} is false, as it should be: ${tail(r) || r.outcome}`
   );
 }
+const planted = new Set(Object.values(FAULTS).map(([rule]) => rule));
 const uncovered = [...INVARIANTS, ...PROPERTIES].filter(
-  (r) => !Object.values(FAULTS).includes(r)
+  (rule) => !planted.has(rule)
 );
+if (uncovered.length) bad += 1;
 console.log(
   uncovered.length
     ? `No planted fault yet for: ${uncovered.join(', ')}`
