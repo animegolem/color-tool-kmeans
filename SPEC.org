@@ -153,9 +153,8 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
 - Never more than 2 workers. The palette's average colour equals the frame's. Leaving a page stopped its strip, and
   coming back carried on from where it was. Hundreds of random actions left nothing stuck.
 - The code is the model: a walk of every state =plan.ts= can reach within the model's bounds gives TLC's four totals
-  exactly (34,485; 152,396; 31,269; 107,520). 1,500 random scripts with jobs that hang, crash or ignore being stopped
-  broke no rule, and neither did 20,000 more just before the last small change to =runner.ts=. 11 planted mistakes were
-  each caught.
+  exactly (34,485; 152,396; 31,269; 107,520). 21,500 random scripts with jobs that hang, crash or ignore being stopped
+  broke no rule (seeds 1 and 500000), and 11 planted mistakes were each caught.
 - Found by the fuzzer, and fixed: a job past its time limit gave up its seat before it had stopped.
 - Not shown: Electron, a real hand on the mouse, other machines, other formats. The notan there is a stand-in.
 - Also found: 1.x decoded the 2026-11-19 frame at 2200 pixels wide from a 1280-pixel film, so it analysed 170,500
