@@ -107,7 +107,8 @@ In Chrome and in the Electron app: the palette follows within half a second of t
 superseded Jobs never pile up.
 ** TODO Commit the palette timing bench
 The 2026-11-19 measurement below was run from a throwaway program. Bring it into the repo so it can be rerun.
-** TODO Bring the state-machine gate into the repo
+** DONE Bring the state-machine gate into the repo
+It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
 ** TODO Set up the T3 Code orchestrator so Argon can take delegated work
 
 * Open Questions
@@ -125,6 +126,13 @@ The 2026-11-19 measurement below was run from a throwaway program. Bring it into
   export page." Decides: Golem, after a prototype.
 
 * What We've Proven
+** 2026-12-08 The 1.x gate was recovered whole, and is now in git
+- Tried: the gate's folder (=~/RAG/Skills=, never versioned) was gone, so its files were rebuilt by replaying the
+  edits in the November session transcript.
+- Showed: the regenerated manifest has the same sha256 recorded on 2026-11-09 (=d8d97d8e...=), so all 38 pinned
+  files are byte-identical. They were then formatted and given repo-relative paths, and the gate rerun with the
+  same result: 36 known findings, and 43 of 44 code checks and 15 of 15 model rules seen to fail when broken.
+- Rerun: =gate/verify --mutants=.
 ** 2026-11-19 The palette math is not what made 1.x slow
 - Tried: =color_core::analyze= on the 1280x720 frame from that morning's session, with the logged parameters
   (82 clusters, quality 2, 40 iterations at most, seed 1), on an M-series Mac under heavy load (load average 16

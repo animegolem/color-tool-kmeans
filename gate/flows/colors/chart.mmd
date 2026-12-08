@@ -1,0 +1,67 @@
+---
+title: "Colors: add a still, analyze, tweak, export"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: wrong
+    lg1: busy
+    lg2: ok
+    lg3: Breaks EveryAddedImageGetsAnalyzed or PaletteMatchesControls
+    lg4: Path to the EveryAddedImageGetsAnalyzed or PaletteMatchesControls bug
+  }
+  class lg0 orange
+  class lg1 blue
+  class lg2 teal
+  class lg3 breaks
+  class lg4 bugPath
+  s0: No image
+  s1: Image shown, never analyzed
+  s2: Waiting to analyze
+  s3: Analyzing
+  s4: Analysis failed, Retry offered
+  s5: Palette shown
+  s6: Exporting the current palette
+  s7: Old palette shown, new settings waiting
+  s8: Old palette under new settings
+  s9: Exporting the old palette
+  [*] --> s0
+  s0 --> s1: you add several files (F-C1)
+  s0 --> s2: you add one image
+  s1 --> s0: you remove the image
+  s1 --> s2: you move a slider
+  s2 --> s3: the 400 ms quiet period ends
+  s3 --> s4: the analysis fails
+  s3 --> s5: the analysis finishes
+  s4 --> s0: you remove the image
+  s4 --> s2: you press Retry
+  s5 --> s0: you remove the image
+  s5 --> s6: you open Exports
+  s5 --> s7: you move a slider
+  s6 --> s5: you finish exporting
+  s7 --> s3: the 400 ms quiet period ends
+  s7 --> s8: you switch page within 400 ms (F-C2)
+  s8 --> s0: you remove the image
+  s8 --> s7: you move a slider
+  s8 --> s9: you export
+  s9 --> s8: you finish exporting
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 teal
+  class s0 bugPath
+  class s1 orange
+  class s1 breaks
+  class s1 bugPath
+  class s2 blue
+  class s2 bugPath
+  class s3 blue
+  class s3 bugPath
+  class s4 teal
+  class s5 teal
+  class s5 bugPath
+  class s6 teal
+  class s7 blue
+  class s7 bugPath
+  class s8 orange
+  class s8 breaks
+  class s8 bugPath
+  class s9 orange
+  class s9 breaks

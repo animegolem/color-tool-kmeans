@@ -52,3 +52,7 @@ tauri-app/src-tauri/bin/ffprobe-*
 # Worktrees live inside the repo (house rule, 2026-11-18)
 .worktrees/
 .scratch/
+
+# The gate fetches TLC by pinned sha256
+gate/tools/tla2tools.jar
+gate/harness/node_modules
