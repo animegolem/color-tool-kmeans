@@ -4,7 +4,8 @@
 * Objective Function
 A gift between artists. An instrument for seeing the colour and value structure of a picture or a film frame:
 open something, and its palette and its lights and darks are just there, quick enough to play with. Scrub a film
-and watch the palette breathe with it. Nothing waits on a server and nothing leaves your machine.
+and watch the palette breathe with it. Then move it: drag a colour, or bend the whole palette along a curve, and
+the picture or the playing film regrades live. Nothing waits on a server and nothing leaves your machine.
 
 It started as a present to a friend who paints, and it should still feel like one: calm, honest about what it
 is doing, and never in the way of looking.
@@ -23,6 +24,9 @@ Color Tool 1.x has not worked properly since the refactor that began in Septembe
 A 2.0 that runs as a website and as the same app on the desktop. One job runner owns all the work, and the app's
 behaviour is a small set of state machines written down in TLA+ before they are written in code. Colors and
 Values come first, then Batch and Exports.
+
+Regrading is part of 2.0 (Golem, 2026-12-10): the palette is something you can move, not only read. The
+spike in PR #7 showed it is cheap enough to run live on a film.
 
 * Explicit Non-Goals
 - Repairing 1.x forward. 2.0 rebuilds the app layer (ADR-0001).
@@ -114,8 +118,11 @@ a result only where it is still wanted. This is the fix for the pile-up measured
 proposed until the first proof shows it.
 
 * Live Work
-** TODO Redraw the September design in Paper, and review it with Golem
-Colors and Values first, from =RAG/design-system/2026-09/= and the running 1.x app.
+** TODO Ideate 2.0 in Paper, then redraw the design with Golem
+Golem, 2026-12-10: "I think we'd want to be able to do the regrade work. It might be worth pausing and ideating in
+paper on what this all looks like." Regrading is now part of the tool, so this is ideation first, not a redraw of the
+September design. Start from =RAG/design-system/2026-09/=, the running 1.x app, the playground and the regrade
+spike (PR #7).
 ** TODO Write the 2.0 TLA+ specification
 Golem, 2026-11-21: the technical part first, so the machines that don't depend on the layout come before the design
 rounds end.
@@ -143,9 +150,6 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
 - Which video formats 2.0 must open beyond what Chromium plays (MP4/H.264, WebM), and whether the desktop app
   adds an ffmpeg helper for the rest. Decides: Golem, after the first cut.
 
-- Whether 2.0 moves colour as well as showing it: drag a cluster and the picture (or a playing film) regrades
-  live. The spike says it is cheap enough (PR #7). Golem, 2026-11-21: "My conception of what this tool is, I
-  think, just expanded." If yes, the Objective Function changes. Decides: Golem.
 - Whether a palette is exported as a function: a Poline-style curve (anchor colours and an easing per axis, in
   OKLCh) fitted through the clusters, with its fit error. Golem: "at minimum that should be something on the
   export page." Decides: Golem, after a prototype.
