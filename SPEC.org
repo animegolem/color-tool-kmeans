@@ -54,6 +54,8 @@ The Job Runner's rules, accepted in its model and checked in its code (=app/job-
 - While a result is being replaced, the old one stays up, faded 25% to the paper, with no wait first (Golem, by feel,
   2026-12-08). Golem, 2026-12-10: "we might just be fast enough that no fade is needed". Keep the fade until slower
   machines have been measured; it is what a slow machine shows.
+  On a slow machine the fade itself looks strange. Golem: "it might be more appropriate to dim the UI if it's
+  projecting a wait over x". Open until the slower machines are measured.
 - A film's strip is kept between visits. It fills in left to right, and nothing drawn on it moves.
 
 * UI Goals and Aesthetic Concept
