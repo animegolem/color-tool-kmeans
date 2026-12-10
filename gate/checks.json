@@ -1,0 +1,342 @@
+{
+  "specs": {
+    "BatchAnalysis": {
+      "constants": [
+        "Images = {i1, i2}",
+        "Params = {p0, p1}",
+        "P0 = p0",
+        "None = None",
+        "MaxToken = 4"
+      ]
+    },
+    "ColorsAnalysis": {
+      "constants": [
+        "Images = {a, b}",
+        "Params = {p0, p1}",
+        "P0 = p0",
+        "None = None",
+        "MaxTok = 8"
+      ]
+    },
+    "ValuesAnalysis": {
+      "constants": [
+        "Images = {a, b}",
+        "Levels = {l0, l1}",
+        "L0 = l0",
+        "None = None",
+        "MaxTok = 4"
+      ]
+    },
+    "VideoDecode": {
+      "constants": [
+        "Videos = {v1, v2}",
+        "Times = {t0, t1}",
+        "T0 = t0",
+        "None = None",
+        "MaxTok = 7"
+      ]
+    },
+    "Library": {
+      "constants": ["Stills = {s1, s2}", "Videos = {v1}", "None = None"]
+    },
+    "Prefs": {
+      "constants": [
+        "Values = {v1, v2}",
+        "Default = d",
+        "None = None",
+        "MaxQueue = 3"
+      ]
+    },
+    "ValuesVideo": {
+      "constants": [
+        "Videos = {v1, v2}",
+        "Times = {t0, t1}",
+        "T0 = t0",
+        "None = None",
+        "MaxTok = 6"
+      ]
+    },
+    "PasteIngest": {
+      "constants": ["MaxPaste = 3"]
+    },
+    "VideoStrip": {
+      "constants": [
+        "Videos = {v1, v2}",
+        "Long = {v2}",
+        "Modes = {film, bar}",
+        "Barcode = bar",
+        "None = None",
+        "MaxId = 5"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "spec": "BatchAnalysis",
+      "invariant": "NoSupersededWrite",
+      "expect": "hold",
+      "mutant": "mutNoToken",
+      "code": ["H-B1", "H-B2"]
+    },
+    {
+      "spec": "BatchAnalysis",
+      "invariant": "ReadyResultMatchesPins",
+      "expect": "finding",
+      "finding": "F-B1"
+    },
+    {
+      "spec": "BatchAnalysis",
+      "invariant": "ResultsPageStaysLive",
+      "expect": "finding",
+      "finding": "F-B2"
+    },
+    {
+      "spec": "BatchAnalysis",
+      "invariant": "ResultErrorIsVisible",
+      "expect": "finding",
+      "finding": "F-B3"
+    },
+    {
+      "spec": "BatchAnalysis",
+      "invariant": "ReadyResultMatchesParams",
+      "expect": "finding",
+      "finding": "F-B4"
+    },
+    {
+      "spec": "ColorsAnalysis",
+      "invariant": "HomeSupersededNeverWrites",
+      "expect": "hold",
+      "mutant": "mutNoToken",
+      "code": ["H-C1", "H-C2"]
+    },
+    {
+      "spec": "ColorsAnalysis",
+      "invariant": "PendingHasOwner",
+      "expect": "hold",
+      "mutant": "mutNoCancelReset",
+      "code": ["H-C3"]
+    },
+    {
+      "spec": "ColorsAnalysis",
+      "invariant": "NoLostAnalysis",
+      "expect": "finding",
+      "finding": "F-C1"
+    },
+    {
+      "spec": "ColorsAnalysis",
+      "invariant": "ReadyMatchesIntent",
+      "expect": "finding",
+      "finding": "F-C2"
+    },
+    {
+      "spec": "ColorsAnalysis",
+      "invariant": "ExportsRespectsOwnership",
+      "expect": "finding",
+      "finding": "F-C3"
+    },
+    {
+      "spec": "ColorsAnalysis",
+      "invariant": "NoUnpromptedRetry",
+      "expect": "finding",
+      "finding": "F-C5"
+    },
+    {
+      "spec": "ValuesAnalysis",
+      "invariant": "NoSupersededWrite",
+      "expect": "hold",
+      "mutant": "mutNoToken",
+      "code": ["H-V1", "H-V3"]
+    },
+    {
+      "spec": "ValuesAnalysis",
+      "invariant": "PendingHasToken",
+      "expect": "hold",
+      "mutant": "mutNoPendingToken",
+      "code": ["H-V4"]
+    },
+    {
+      "spec": "ValuesAnalysis",
+      "invariant": "NoUnpromptedRetry",
+      "expect": "finding",
+      "finding": "F-V1"
+    },
+    {
+      "spec": "ValuesAnalysis",
+      "invariant": "NoOrphanResult",
+      "expect": "finding",
+      "finding": "F-V2"
+    },
+    {
+      "spec": "VideoDecode",
+      "invariant": "NoSupersededPublish",
+      "expect": "hold",
+      "mutant": "mutNoToken",
+      "code": ["H-D1"]
+    },
+    {
+      "spec": "VideoDecode",
+      "invariant": "DecodingHasWork",
+      "expect": "finding",
+      "finding": "F-D1"
+    },
+    {
+      "spec": "VideoDecode",
+      "invariant": "PaletteMatchesFrame",
+      "expect": "finding",
+      "finding": "F-D2"
+    },
+    {
+      "spec": "Library",
+      "invariant": "ActiveInLibrary",
+      "expect": "hold",
+      "mutant": "mutNoSuccessor",
+      "code": ["H-L1"]
+    },
+    {
+      "spec": "Library",
+      "invariant": "ActiveIsNeverRawVideo",
+      "expect": "hold",
+      "mutant": "mutPromoteVideo",
+      "code": ["H-L3"]
+    },
+    {
+      "spec": "Library",
+      "invariant": "LastClickWins",
+      "expect": "finding",
+      "finding": "F-L1"
+    },
+    {
+      "spec": "Library",
+      "invariant": "NoCarriedSwitch",
+      "expect": "finding",
+      "finding": "F-L2"
+    },
+    {
+      "spec": "Library",
+      "invariant": "CacheFollowsLibrary",
+      "expect": "finding",
+      "finding": "F-L4"
+    },
+    {
+      "spec": "Prefs",
+      "invariant": "HydrateNeverWrites",
+      "expect": "hold",
+      "mutant": "mutHydrateWrites",
+      "code": ["H-P2"]
+    },
+    {
+      "spec": "Prefs",
+      "invariant": "DiskMatchesScreen",
+      "expect": "finding",
+      "finding": "F-P1"
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "NoSupersededProbeApplies",
+      "expect": "hold",
+      "mutant": "mutNoGen",
+      "code": ["H-S1"]
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "NoSupersededExtractPublishes",
+      "expect": "hold",
+      "mutant": "mutNoToken",
+      "code": ["H-S2"]
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "ExtractingHasWork",
+      "expect": "hold",
+      "mutant": "mutNoRelease",
+      "code": ["H-S3"]
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "DragIsNotPulledBack",
+      "expect": "finding",
+      "finding": "F-S1"
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "FailuresAreShown",
+      "expect": "finding",
+      "finding": "F-S2"
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "FrameMatchesPosition",
+      "expect": "finding",
+      "finding": "F-S3"
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "LastIntentWins",
+      "expect": "finding",
+      "finding": "F-S4"
+    },
+    {
+      "spec": "ValuesVideo",
+      "invariant": "NoVideoOpensAfterLeaving",
+      "expect": "finding",
+      "finding": "F-S5"
+    },
+    {
+      "spec": "PasteIngest",
+      "invariant": "ActiveIsSaved",
+      "expect": "hold",
+      "mutant": "mutActivateEarly",
+      "code": ["H-A1"]
+    },
+    {
+      "spec": "PasteIngest",
+      "invariant": "LastActionWins",
+      "expect": "finding",
+      "finding": "F-A1"
+    },
+    {
+      "spec": "PasteIngest",
+      "invariant": "FailedPasteIsShown",
+      "expect": "finding",
+      "finding": "F-A2"
+    },
+    {
+      "spec": "VideoStrip",
+      "invariant": "StripIsForThisVideo",
+      "expect": "hold",
+      "mutant": "mutNoStaleCheck",
+      "code": ["H-T2"]
+    },
+    {
+      "spec": "VideoStrip",
+      "invariant": "NoStuckBuilding",
+      "expect": "hold",
+      "mutant": "mutNoRelease",
+      "code": ["H-T5"]
+    },
+    {
+      "spec": "VideoStrip",
+      "invariant": "NoStripWithoutCause",
+      "expect": "finding",
+      "finding": "F-T1"
+    },
+    {
+      "spec": "VideoStrip",
+      "invariant": "StripFailureIsShown",
+      "expect": "finding",
+      "finding": "F-T2"
+    },
+    {
+      "spec": "VideoStrip",
+      "invariant": "StripIsInThisMode",
+      "expect": "finding",
+      "finding": "F-T3"
+    },
+    {
+      "spec": "VideoStrip",
+      "invariant": "LengthIsKnownOrAsked",
+      "expect": "finding",
+      "finding": "F-T4"
+    }
+  ]
+}

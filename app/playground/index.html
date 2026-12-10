@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Job Runner playground</title>
+    <style>
+      :root {
+        --paper: #fbfaf7;
+        --ink: #22201c;
+        --faint: #6f6a60;
+        --line: #d9d4c8;
+        color-scheme: light;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 960px;
+        padding: 24px 16px 48px;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.5 Georgia,
+          'Times New Roman',
+          serif;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: normal;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 4px 0;
+        color: var(--faint);
+        font-size: 14px;
+      }
+      nav {
+        display: flex;
+        gap: 8px;
+        margin: 16px 0;
+      }
+      button {
+        font: inherit;
+        font-size: 15px;
+        padding: 4px 14px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+      }
+      body[data-page='colors'] #go-colors,
+      body[data-page='values'] #go-values {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      body[data-page='colors'] .values,
+      body[data-page='values'] .colors {
+        display: none;
+      }
+      video,
+      #notan,
+      #strip {
+        display: block;
+        width: 100%;
+        background: #111;
+      }
+      .pictures {
+        display: grid;
+        gap: 12px;
+      }
+      body[data-page='values'] .pictures {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+      #palette {
+        display: flex;
+        height: 72px;
+        background: #ece8de;
+        margin-top: 12px;
+      }
+      #palette i {
+        flex: 1 1 0;
+        min-width: 1px;
+      }
+      #strip {
+        height: 72px;
+        background: #ece8de;
+        margin-top: 12px;
+      }
+      #scrub {
+        width: 100%;
+        margin: 12px 0 0;
+      }
+      fieldset {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 24px 0 0;
+        padding: 12px 0 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px 32px;
+      }
+      legend {
+        padding: 0 8px 0 0;
+      }
+      label {
+        font-size: 15px;
+      }
+      label input[type='range'] {
+        width: 100%;
+        display: block;
+      }
+      .note:not(:empty) {
+        margin-top: 8px;
+        font-size: 15px;
+        color: #8c2f1c;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Job Runner playground</h1>
+    <p>For feeling how the work behaves. It is not the app's design.</p>
+    <nav>
+      <button id="go-colors">Colors</button
+      ><button id="go-values">Values</button>
+    </nav>
+    <div class="pictures">
+      <video id="film" muted playsinline preload="auto"></video>
+      <div class="values">
+        <canvas id="notan"></canvas>
+        <div class="note" id="notan-note"></div>
+      </div>
+    </div>
+    <input
+      id="scrub"
+      type="range"
+      min="0"
+      max="1"
+      step="0.04"
+      value="0"
+      aria-label="Position in the film"
+    />
+    <div class="colors">
+      <div id="palette"></div>
+      <div class="note" id="palette-note"></div>
+      <canvas id="strip" width="1280" height="72"></canvas>
+      <div class="note" id="strip-note"></div>
+    </div>
+    <p id="timing">&nbsp;</p>
+    <p>Running now: <output id="seats"></output></p>
+    <p><output id="waiting"></output></p>
+
+    <fieldset>
+      <legend>To play with</legend>
+      <label
+        >Dim while loading: <output id="dim-n">25%</output
+        ><input id="dim" type="range" min="0" max="90" value="25"
+      /></label>
+      <label
+        >Dim by
+        <select id="dimmer">
+          <option value="fade">fading to paper</option>
+          <option value="darken">darkening</option>
+        </select></label
+      >
+      <label
+        >Wait before dimming: <output id="patience-n">0 ms</output
+        ><input
+          id="patience"
+          type="range"
+          min="0"
+          max="800"
+          step="50"
+          value="0"
+      /></label>
+      <div>
+        When you leave a page, its work
+        <label
+          ><input type="radio" name="leave" value="pause" checked />
+          pauses</label
+        >
+        <label
+          ><input type="radio" name="leave" value="carryOn" /> carries on</label
+        >
+      </div>
+      <label class="colors"
+        >Colours: <output id="colours-n">16</output
+        ><input id="colours" type="range" min="4" max="82" value="16"
+      /></label>
+      <label class="values"
+        >Tones: <output id="levels-n">3</output
+        ><input id="levels" type="range" min="2" max="6" value="3"
+      /></label>
+      <label
+        >Pretend the computer is slow
+        <select id="slow">
+          <option value="0">no</option>
+          <option value="600">a little</option>
+          <option value="2500">very</option>
+        </select></label
+      >
+      <label
+        >Make the palette or notan fail
+        <select id="trouble">
+          <option value="never">never</option>
+          <option value="once">once</option>
+          <option value="always">every time</option>
+        </select></label
+      >
+      <div>
+        <label
+          >The film strip fills in
+          <select id="fill">
+            <option value="leftToRight">left to right</option>
+            <option value="inPlace">
+              all over, each shot in its own place
+            </option>
+            <option value="whenDone">greyed out until it is done</option>
+            <option value="stretched">
+              stretched to fill the gaps (before)
+            </option>
+          </select></label
+        >
+        <button id="again" type="button">Make it again</button>
+      </div>
+      <label
+        >Use your own film <input id="file" type="file" accept="video/*"
+      /></label>
+    </fieldset>
+    <script type="module" src="/app/playground/main.ts"></script>
+  </body>
+</html>

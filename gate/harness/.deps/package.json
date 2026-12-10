@@ -1,0 +1,8 @@
+{
+  "name": "color-tool-gate-deps",
+  "private": true,
+  "version": "0.0.0",
+  "dependencies": {
+    "happy-dom": "14.12.3"
+  }
+}
