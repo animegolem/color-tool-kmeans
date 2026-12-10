@@ -28,6 +28,19 @@ Values come first, then Batch and Exports.
 Regrading is part of 2.0 (Golem, 2026-12-10): the palette is something you can move, not only read. The
 spike in PR #7 showed it is cheap enough to run live on a film.
 
+** Design rulings from the Paper rounds (2026-12-10)
+In the Paper file "Color Tool 2.0 — design rounds", page "Ideation — moving colour (Dec 10)":
+- Moving colour has its own page, Grade. Colors only reads the picture and holds the analysis settings.
+- No explanatory text on screen; the screens explain themselves ("like Mario 1"). Very short tooltips where a control
+  is not obvious.
+- Nothing above the picture: no title or file details.
+- Colors keeps three settings: Colours, Skip largest, Merge close. The 1.x speed/quality slider goes; the default is
+  enough.
+- Grade: Polar or Curve, Polar first, the active one bold and larger. One reset, in the header. Saved versions in a
+  row under the picture, numbered steadily, with the Values study at the end of that row. Settings as labelled rows.
+- Films: the Grade page uses one frame with a split to drag, not two pictures. Whether a film is graded with keys over
+  time is still to be talked through.
+
 * Explicit Non-Goals
 - Repairing 1.x forward. 2.0 rebuilds the app layer (ADR-0001).
 - A system-webview shell: Tauri, or a webview mode of any other framework (ADR-0002).
