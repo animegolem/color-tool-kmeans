@@ -52,8 +52,9 @@ The Job Runner's rules, accepted in its model and checked in its code (=app/job-
 - Leaving a page pauses its work, and coming back carries on from what was kept. Golem leaned this way, and after
   playing with it: "in practice it's so fast it barely comes up" (2026-12-08). Carrying on stays a checked alternative.
 - While a result is being replaced, the old one stays up, faded 25% to the paper, with no wait first (Golem, by feel,
-  2026-12-08).
-- A film's strip is kept between visits, and shows the whole film coarsely before it sharpens.
+  2026-12-08). Golem, 2026-12-10: "we might just be fast enough that no fade is needed". Keep the fade until slower
+  machines have been measured; it is what a slow machine shows.
+- A film's strip is kept between visits. It fills in left to right, and nothing drawn on it moves.
 
 * UI Goals and Aesthetic Concept
 The September 2026 study design is the reference: =RAG/design-system/2026-09/= and the design bundles under
@@ -122,6 +123,11 @@ rounds end.
 Shown in Chrome on 2026-12-08 (What We've Proven). Electron is still to do.
 In Chrome and in the Electron app: the palette follows within half a second of the scrub stopping, and
 superseded Jobs never pile up.
+** TODO Measure across a range of machines
+Golem finds the playground responsive on his Mac (2026-12-10). The question is slower machines. First a cheap
+gradient: Chrome's CPU slowdown on this Mac. Then small, weak VMs on the CI machines (the arm-ci box is up), with
+few cores, little memory and no GPU, so video is decoded in software as on a cheap laptop. Run
+=app/playground/e2e.mjs= on each, and keep the numbers in What We've Proven.
 ** TODO Commit the palette timing bench
 The 2026-11-19 measurement below was run from a throwaway program. Bring it into the repo so it can be rerun.
 ** DONE Bring the state-machine gate into the repo
