@@ -1,7 +1,14 @@
 // A playground for the Job Runner: real film, real palette math, and switches for the choices that are felt, not argued.
 // Not the app's design.
 import { createRunner, type Tools, type View } from '../job-runner/runner.ts';
-import { drawStrip, makeStrip, type Strip } from './strip.ts';
+import {
+  drawStrip,
+  forget,
+  makeStrip,
+  setFill,
+  type Fill,
+  type Strip,
+} from './strip.ts';
 
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -184,7 +191,7 @@ function paint() {
     const box = $(name);
     box.dataset.status = view.status;
     const faint =
-      view.old || (view.status !== 'ready' && view.pieces === undefined);
+      view.pieces === undefined && (view.old || view.status !== 'ready');
     const left = 1 - Number(dim.value) / 100;
     box.style.opacity = faint && dimmer.value === 'fade' ? String(left) : '1';
     box.style.filter =
@@ -244,8 +251,9 @@ function paint() {
     });
     canvas.getContext('2d')!.putImageData(notan.result, 0, 0);
   }
-  const made = (views.strip.value ?? views.strip.pieces) as Strip | undefined;
-  const drawn = made ? `${film.src} ${made.done}` : '';
+  // Pieces of the strip being made win over an older finished one.
+  const made = (views.strip.pieces ?? views.strip.value) as Strip | undefined;
+  const drawn = made ? `${film.src} ${made.done} ${fillWith.value}` : '';
   if ($('strip').dataset.drawn !== drawn) {
     $('strip').dataset.drawn = drawn;
     const to = $<HTMLCanvasElement>('strip').getContext('2d')!;
@@ -265,8 +273,10 @@ function paint() {
 }
 runner.subscribe(paint);
 
+let filmNow: { src: string; film: Promise<string> } | null = null;
 function open(src: string, filmId: Promise<string>) {
   runner.close();
+  filmNow = { src, film: filmId };
   target = null;
   film.src = src;
   const here = film.src;
@@ -286,6 +296,15 @@ function open(src: string, filmId: Promise<string>) {
 }
 
 scrub.oninput = moved;
+const fillWith = $<HTMLSelectElement>('fill');
+setFill(fillWith.value as Fill);
+fillWith.onchange = () => (setFill(fillWith.value as Fill), paint());
+$('again').onclick = async () => {
+  if (filmNow === null) return;
+  const id = await filmNow.film;
+  await forget(id);
+  runner.ask('strip', { src: film.src, film: id });
+};
 colours.oninput = () => (
   ($('colours-n').textContent = colours.value),
   ask('palette')

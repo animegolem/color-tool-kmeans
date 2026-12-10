@@ -12,13 +12,20 @@ const SAVE_EVERY = 40;
 /** tiles holds each shot in its own place, and have says which are there. */
 export type Strip = { tiles: OffscreenCanvas; have: boolean[]; done: number };
 
+/** How a strip being made looks. Only the playground offers a choice. */
+export type Fill = 'inPlace' | 'leftToRight' | 'whenDone' | 'stretched';
+let fill: Fill = 'leftToRight';
+export const setFill = (to: Fill) => void (fill = to);
+const GAP = '#e2ddd0'; // the paper, a shade darker
+
 /** 0, 80, 40, 120, 20 ...: each pass fills the middles of the gaps the last one left. */
-export const order = Array.from({ length: SHOTS }, (_, i) => i).sort(
+const coarse = Array.from({ length: SHOTS }, (_, i) => i).sort(
   (a, b) => spread(a) - spread(b) || a - b
 );
+const line = Array.from({ length: SHOTS }, (_, i) => i);
 function spread(i: number) {
   let out = 0;
-  for (let rest = i / SHOTS, half = 0.5, n = 0; n < 12; n += 1, half /= 2) {
+  for (let rest = i / SHOTS, n = 0; n < 12; n += 1) {
     if ((rest *= 2) >= 1) {
       out += 2 ** n;
       rest -= 1;
@@ -27,28 +34,45 @@ function spread(i: number) {
   return out;
 }
 
-/** Draws the strip. A shot that is not there yet is filled from the nearest one that is. */
+const tile = (
+  to: CanvasRenderingContext2D,
+  tiles: OffscreenCanvas,
+  from: number,
+  at: number
+) =>
+  to.drawImage(
+    tiles,
+    from * SHOT_WIDTH,
+    0,
+    SHOT_WIDTH,
+    HEIGHT,
+    at * SHOT_WIDTH,
+    0,
+    SHOT_WIDTH,
+    HEIGHT
+  );
+
+/**
+ * Draws the strip. Each shot goes only in its own place, so nothing on screen moves once drawn: places still to come
+ * are a shade of paper. "stretched" fills them from the nearest shot, which keeps changing; "whenDone" shows nothing
+ * until every shot is there.
+ */
 export function drawStrip(
   to: CanvasRenderingContext2D,
-  { tiles, have }: Strip
+  { tiles, have, done }: Strip
 ) {
-  to.clearRect(0, 0, SHOTS * SHOT_WIDTH, HEIGHT);
+  to.fillStyle = GAP;
+  to.fillRect(0, 0, SHOTS * SHOT_WIDTH, HEIGHT);
+  if (fill === 'whenDone' && done < SHOTS) return;
   for (let i = 0; i < SHOTS; i += 1) {
+    if (fill !== 'stretched') {
+      if (have[i]) tile(to, tiles, i, i);
+      continue;
+    }
     let from = -1;
     for (let d = 0; d < SHOTS && from < 0; d += 1)
       from = have[i - d] ? i - d : have[i + d] ? i + d : -1;
-    if (from >= 0)
-      to.drawImage(
-        tiles,
-        from * SHOT_WIDTH,
-        0,
-        SHOT_WIDTH,
-        HEIGHT,
-        i * SHOT_WIDTH,
-        0,
-        SHOT_WIDTH,
-        HEIGHT
-      );
+    if (from >= 0) tile(to, tiles, from, i);
   }
 }
 
@@ -73,6 +97,15 @@ function strips(mode: IDBTransactionMode) {
   );
 }
 const keyFor = (film: string) => `${film}/${SHOTS}x${SHOT_WIDTH}x${HEIGHT}`;
+
+/** Drop what is remembered of a film, so its strip is made again. */
+export async function forget(film: string) {
+  try {
+    await ask((await strips('readwrite')).delete(keyFor(film)));
+  } catch (error) {
+    console.warn('strips cannot be remembered here', error);
+  }
+}
 
 async function recall(film: string): Promise<Strip | null> {
   try {
@@ -142,7 +175,9 @@ export async function makeStrip({
     };
   if (strip.done === SHOTS) return strip;
   const draw = strip.tiles.getContext('2d')!;
-  const left = order.filter((i) => !strip.have[i]);
+  const left = (fill === 'leftToRight' ? line : coarse).filter(
+    (i) => !strip.have[i]
+  );
   const reels: HTMLVideoElement[] = [];
   const read = async () => {
     const reel = document.createElement('video');

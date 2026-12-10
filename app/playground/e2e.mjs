@@ -200,18 +200,39 @@ try {
     });
   const opened = Date.now();
   await fresh.goto(`http://localhost:${port}/`);
+  if (option('--fill', ''))
+    await fresh.selectOption('#fill', option('--fill', ''));
+  // Golem: "some odd movement like it's loading in frames and splitting over and over". A part once drawn must stay.
+  const columns = () =>
+    fresh.evaluate(() => {
+      const canvas = document.getElementById('strip');
+      const { data } = canvas
+        .getContext('2d')
+        .getImageData(0, 0, canvas.width, canvas.height);
+      return Array.from({ length: 160 }, (_, x) => {
+        let print = 0;
+        let empty = true;
+        for (let y = 0; y < canvas.height; y += 6) {
+          const at = (y * canvas.width + x * 8 + 3) * 4;
+          empty &&=
+            data[at] === 0xe2 && data[at + 1] === 0xdd && data[at + 2] === 0xd0; // the strip's empty shade
+          for (let k = 0; k < 4; k += 1)
+            print = (Math.imul(print, 31) + data[at + k]) | 0;
+        }
+        return { print, empty };
+      });
+    });
   await reach(20);
-  const gap = await fresh.evaluate(() => {
-    const { pieces, value } = globalThis.playground.runner.view('strip');
-    let widest = 0;
-    let run = 0;
-    for (const here of (value ?? pieces).have)
-      widest = Math.max(widest, (run = here ? 0 : run + 1));
-    return widest;
-  });
+  const first = await columns();
+  await reach(60);
+  const later = await columns();
+  const drawn = first.filter((c) => !c.empty).length;
+  const moved = first.filter(
+    (c, x) => !c.empty && c.print !== later[x].print
+  ).length;
   check(
-    gap <= 20,
-    `20 shots in, after ${Date.now() - opened} ms, they cover the whole film: no gap wider than ${gap} of 160`
+    (drawn > 0 || option('--fill', '') === 'whenDone') && moved === 0,
+    `nothing drawn moves while the rest comes in: ${moved} of ${drawn} drawn columns changed`
   );
   await fresh.click('#go-values');
   const left = await strip();
