@@ -75,6 +75,16 @@ The Job Runner's rules, accepted in its model and checked in its code (=app/job-
   projecting a wait over x". Open until the slower machines are measured.
 - A film's strip is kept between visits. It fills in left to right, and nothing drawn on it moves.
 
+The picture's rules, accepted in =specs/Source.tla= and checked in =app/src/source.ts=:
+- Only the newest picture asked for can replace the one on screen (1.x finding F-L1).
+- A palette is never shown under a picture it was not made from: a new picture closes the old one's work first. A
+  changed setting is different: the old palette stays up, faded, until the new one arrives.
+- A picture that cannot be read says so, and the one on screen stays. A failure is shown only for the last picture
+  opened.
+- Stop touching it, and the palette for the picture and settings on screen arrives (1.x finding F-C1).
+- The pixels analysed are the pixels shown: the browser decodes the picture once, scaled to at most 2200 pixels on
+  its long side (the most the palette samples), and both the screen and color-core read that.
+
 * UI Goals and Aesthetic Concept
 The September 2026 study design is the reference: =RAG/design-system/2026-09/= and the design bundles under
 =RAG/=. It is redrawn in Paper and reviewed in rounds with Golem before the state machines are written, because
@@ -130,6 +140,10 @@ Jobs. The Runner runs on-screen work first, cancels superseded Jobs, bounds how 
 a result only where it is still wanted. This is the fix for the pile-up measured on 2026-11-19. It stays
 proposed until the first proof shows it.
 
+One exception, on purpose (2026-12-14): decoding a picture is owned by the picture machine (=specs/Source.tla=),
+not the Runner, because a decode belongs to every page, while a Runner study belongs to one page. At most one wanted
+decode runs; a newer picture stops it, and a late answer is dropped. The model checks this.
+
 * Live Work
 ** TODO Ideate 2.0 in Paper, then redraw the design with Golem
 Golem, 2026-12-10: "I think we'd want to be able to do the regrade work. It might be worth pausing and ideating in
@@ -140,7 +154,18 @@ spike (PR #7).
 Golem, 2026-11-21: the technical part first, so the machines that don't depend on the layout come before the design
 rounds end.
 - Job Runner: =specs/JobRunner.tla=, drawn in =specs/chart/strip.svg=, and built in =app/job-runner/=.
-- To write: media and selection, the video playhead, preferences, and the screen states the design defines.
+- The picture on screen, slice 1: =specs/Source.tla=, built in =app/src/source.ts=.
+- To write: the library of pictures, Grade's moves and saved versions, the video playhead, preferences.
+** TODO Slice 1: one picture, the Colors page, for real
+Built 2026-12-14 in =app/=, from the Paper round 3 sketches (A3, still). Open, drop or paste a picture; the palette,
+hue and chroma, hue and lightness, and Colours / Skip largest / Merge close are live. Waiting on Golem's look.
+Not in it: the library, Grade, films, Values, Batch, Exports, Electron, the Newsreader font (not vendored yet; a
+serif stands in). The other pages are shown in the header but are not links.
+Run: =cd app && npm ci && npm run wasm && npm run build && npm run serve=, then open http://localhost:8761/.
+Check: =npm test=, =npm run check=, =npm run e2e= (after the build), and =node ../specs/check.mjs=.
+** TODO Slice 2: Grade on a still picture
+** TODO Slice 3: films on Colors and Grade
+** TODO Slice 4: the desktop app (Electron), with the same tests
 ** TODO First proof: scrub a two-minute MP4 and keep up
 Shown in Chrome on 2026-12-08 (What We've Proven). Electron is still to do.
 In Chrome and in the Electron app: the palette follows within half a second of the scrub stopping, and
@@ -168,6 +193,21 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
   export page." Decides: Golem, after a prototype.
 
 * What We've Proven
+** 2026-12-14 Slice 1 works in Chrome, as built
+- Tried: the built site (=vite build=, served by =vite preview=) in headless Chrome on this Mac, driven by
+  =app/e2e/colors.mjs=, with pictures the test makes, so the right answers are known.
+- Showed: four flat colours at 40, 30, 20 and 10% come back as exactly those colours and shares. Skip largest 1
+  leaves out the red. A second picture brings its own palette. A file that is not a picture says so, and the picture
+  and palette before it stay. Two pictures opened back to back, in either order: the newest is on screen. A 4000 x
+  3000 JPEG opens with its first palette in about 0.33 s; after dragging Colours, the palette for 40 colours
+  arrives 0.22 to 0.26 s after letting go. A restless user (120 random opens, bad files and setting changes, 4
+  seeds): at every frame, every palette colour was a colour of the picture on screen.
+- The code is the model: a walk of every state =source.ts= can reach within the model's bounds gives TLC's 726.
+  Planted mistakes caught: dropping the "close first" step (by the walk, and by the restless user in Chrome),
+  accepting a late decode (by the walk).
+- Not shown: Electron, other machines, wide-gamut pictures, a real hand on the mouse. The single "switch pictures"
+  check did not catch the planted "keep the old palette" mistake (the gap is a few frames); the restless user did.
+
 ** 2026-12-08 A film strip that is remembered
 - Why: Golem, playing: "the film strip loads in slowly and doesn't maintain it's state and reloads".
 - Tried: shots in coarse-first order from two readers, kept in the browser's storage (IndexedDB, 20 films). Raced

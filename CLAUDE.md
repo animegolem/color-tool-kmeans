@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Color Tool 2.0 is steered by `SPEC.org`. Read it first.** 2.0 rebuilds the app layer as Electron and Svelte 5 over `color-core` (SPEC.org, ADR-0001 and ADR-0002). Everything below describes the 1.x app, which stays in the repo as a reference until 2.0 replaces it. `RAG/PROJECT-RECORD.md` is frozen as 1.x history and no longer steers work.
+**Color Tool 2.0 is steered by `SPEC.org`. Read it first.** 2.0 rebuilds the app layer as Electron and Svelte 5 over `color-core` (SPEC.org, ADR-0001 and ADR-0002). 2.0 lives in `app/` (its own package; `npm ci`, `npm run wasm`, `npm run build`, `npm run serve`; checks: `npm test`, `npm run check`, `npm run e2e`) and its models in `specs/` (`node specs/check.mjs`). Everything below describes the 1.x app, which stays in the repo as a reference until 2.0 replaces it. `RAG/PROJECT-RECORD.md` is frozen as 1.x history and no longer steers work.
 
 ## Project Overview
 

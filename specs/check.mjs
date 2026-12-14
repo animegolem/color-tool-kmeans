@@ -50,20 +50,18 @@ const WITNESSES = {
   NeverPaused: 'pause',
 };
 
-function tlc(variant, seats, leave, invariants, properties) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jobrunner-'));
-  fs.copyFileSync(
-    path.join(here, 'JobRunner.tla'),
-    path.join(dir, 'JobRunner.tla')
-  );
+function tlc(module, constants, invariants, properties) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-'));
+  for (const f of fs.readdirSync(here).filter((f) => f.endsWith('.tla')))
+    fs.copyFileSync(path.join(here, f), path.join(dir, f));
   const cfg = [
     'SPECIFICATION Spec',
-    `CONSTANTS Seats = ${seats} MaxAsks = 4 MaxMoves = 2 Leave = "${leave}" Variant = "${variant}"`,
+    `CONSTANTS ${constants}`,
     ...invariants.map((i) => `INVARIANT ${i}`),
     ...properties.map((p) => `PROPERTY ${p}`),
     'CHECK_DEADLOCK FALSE',
   ];
-  fs.writeFileSync(path.join(dir, 'JobRunner.cfg'), cfg.join('\n'));
+  fs.writeFileSync(path.join(dir, `${module}.cfg`), cfg.join('\n'));
   const r = spawnSync(
     java,
     [
@@ -75,7 +73,7 @@ function tlc(variant, seats, leave, invariants, properties) {
       '-workers',
       'auto',
       '-nowarning',
-      'JobRunner.tla',
+      `${module}.tla`,
     ],
     { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 900_000 }
   );
@@ -99,16 +97,24 @@ function tlc(variant, seats, leave, invariants, properties) {
   };
 }
 
+const runner = (variant, seats, leave, invariants, properties) =>
+  tlc(
+    'JobRunner',
+    `Seats = ${seats} MaxAsks = 4 MaxMoves = 2 Leave = "${leave}" Variant = "${variant}"`,
+    invariants,
+    properties
+  );
+
 let bad = 0;
 const line = (ok, text) => {
   if (!ok) bad += 1;
   console.log(`${ok ? '  ok  ' : '  BAD '} ${text}`);
 };
 const tail = (r) => r.text ?? r.steps?.join(' > ') ?? '';
-console.log('The design');
+console.log('Job Runner: the design');
 for (const leave of ['pause', 'carryOn']) {
   for (const seats of [1, 2]) {
-    const r = tlc('design', seats, leave, INVARIANTS, PROPERTIES);
+    const r = runner('design', seats, leave, INVARIANTS, PROPERTIES);
     line(
       r.outcome === 'holds',
       `leaving a page: ${leave}, ${seats} at once, ${r.states} states, all ${INVARIANTS.length + PROPERTIES.length} rules: ${r.outcome} ${tail(r)}`
@@ -118,7 +124,7 @@ for (const leave of ['pause', 'carryOn']) {
 console.log('Can each rule fail? One planted fault at a time, 2 at once');
 for (const [fault, [rule, leave]] of Object.entries(FAULTS)) {
   const isProperty = PROPERTIES.includes(rule);
-  const r = tlc(
+  const r = runner(
     fault,
     2,
     leave,
@@ -132,25 +138,80 @@ for (const [fault, [rule, leave]] of Object.entries(FAULTS)) {
 }
 console.log('Does the model reach the situations the rules are about?');
 for (const [witness, leave] of Object.entries(WITNESSES)) {
-  const r = tlc('design', 2, leave, [witness], []);
+  const r = runner('design', 2, leave, [witness], []);
   line(
     r.outcome === 'breaks',
     `${witness} is false, as it should be: ${tail(r) || r.outcome}`
   );
 }
-const planted = new Set(Object.values(FAULTS).map(([rule]) => rule));
-const uncovered = [...INVARIANTS, ...PROPERTIES].filter(
-  (rule) => !planted.has(rule)
-);
-if (uncovered.length) bad += 1;
-console.log(
-  uncovered.length
-    ? `No planted fault yet for: ${uncovered.join(', ')}`
-    : 'Every rule has a planted fault.'
-);
+const covered = (faults, rules) => {
+  const planted = new Set(
+    Object.values(faults).map((f) => (Array.isArray(f) ? f[0] : f))
+  );
+  const uncovered = rules.filter((rule) => !planted.has(rule));
+  line(
+    uncovered.length === 0,
+    uncovered.length
+      ? `no planted fault yet for: ${uncovered.join(', ')}`
+      : 'every rule has a planted fault'
+  );
+};
+covered(FAULTS, [...INVARIANTS, ...PROPERTIES]);
+
+// Source.tla: which picture is on screen, and whether its palette belongs to it.
+const S_INVARIANTS = ['PaletteIsThisPicture', 'FailureIsCurrent'];
+const S_PROPERTIES = ['NewestWins', 'FailureKeepsPicture', 'SettlesWhenQuiet'];
+const S_FAULTS = {
+  keepOldPalette: 'PaletteIsThisPicture',
+  showAnything: 'PaletteIsThisPicture',
+  failLate: 'FailureIsCurrent',
+  acceptLate: 'NewestWins',
+  clearOnFail: 'FailureKeepsPicture',
+  forgetSettings: 'SettlesWhenQuiet',
+};
+const S_WITNESSES = [
+  'NeverReplaced',
+  'NeverFailsOverAPicture',
+  'NeverOld',
+  'NeverLateDecode',
+];
+const source = (variant, invariants, properties) =>
+  tlc(
+    'Source',
+    `MaxOpens = 3 MaxSettings = 2 Variant = "${variant}"`,
+    invariants,
+    properties
+  );
+console.log('Source: the design');
+{
+  const r = source('design', S_INVARIANTS, S_PROPERTIES);
+  line(
+    r.outcome === 'holds',
+    `${r.states} states, all ${S_INVARIANTS.length + S_PROPERTIES.length} rules: ${r.outcome} ${tail(r)}`
+  );
+}
+console.log('Source: can each rule fail?');
+for (const [fault, rule] of Object.entries(S_FAULTS)) {
+  const isProperty = S_PROPERTIES.includes(rule);
+  const r = source(fault, isProperty ? [] : [rule], isProperty ? [rule] : []);
+  line(
+    r.outcome === 'breaks',
+    `${rule} under ${fault}: ${r.outcome} ${tail(r)}`
+  );
+}
+console.log('Source: does the model reach the situations the rules are about?');
+for (const witness of S_WITNESSES) {
+  const r = source('design', [witness], []);
+  line(
+    r.outcome === 'breaks',
+    `${witness} is false, as it should be: ${tail(r) || r.outcome}`
+  );
+}
+covered(S_FAULTS, [...S_INVARIANTS, ...S_PROPERTIES]);
+
 console.log(
   bad
     ? `\nFAIL (${bad})`
-    : '\nPASS, about the model only, within these bounds: 3 studies, 2 pages, 4 asks, 2 moves, 1 or 2 jobs at once.'
+    : '\nPASS, about the models only, within these bounds. Job Runner: 3 studies, 2 pages, 4 asks, 2 moves, 1 or 2 jobs at once. Source: 3 pictures opened, 2 setting changes.'
 );
 process.exit(bad ? 1 : 0);

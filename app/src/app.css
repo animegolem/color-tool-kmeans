@@ -1,0 +1,53 @@
+@font-face {
+  font-family: 'Fira Code';
+  src: url('./assets/fonts/FiraCode-Regular.woff') format('woff');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Fira Code';
+  src: url('./assets/fonts/FiraCode-Medium.woff') format('woff');
+  font-weight: 500;
+}
+@font-face {
+  font-family: 'Fira Code';
+  src: url('./assets/fonts/FiraCode-Bold.woff') format('woff');
+  font-weight: 700;
+}
+:root {
+  --paper: #f8f6f1;
+  --ink: #1f1d1a;
+  --muted: #6e6a62;
+  --faint: #8a857c;
+  --rule: #d9d4c8;
+  --rule-soft: #ece8de;
+  --accent: #8c3a2b;
+  --serif:
+    Newsreader, Georgia, 'Times New Roman', serif; /* Newsreader is not vendored yet */
+  --mono: 'Fira Code', ui-monospace, monospace;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 13px/1.4 var(--mono);
+}
+h2 {
+  font: italic 400 20px/1.2 var(--serif);
+  margin: 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--rule);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: var(--ink);
+}

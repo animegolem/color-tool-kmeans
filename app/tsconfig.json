@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "esnext",
-    "module": "nodenext",
+    "module": "esnext",
     "lib": ["esnext", "dom", "dom.iterable"],
     "strict": true,
     "noEmit": true,
@@ -9,7 +9,13 @@
     "erasableSyntaxOnly": true,
     "typeRoots": ["../tauri-app/node_modules/@types"],
     "types": ["node"],
-    "paths": { "/color-core-wasm/*": ["../color-core-wasm/*"] }
+    "paths": {
+      "/color-core-wasm/*": ["../color-core-wasm/*"]
+    },
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": false
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts", "**/*.svelte"],
+  "exclude": ["node_modules", "dist"]
 }
