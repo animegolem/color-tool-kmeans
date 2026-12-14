@@ -9,10 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = path.join(here, '..');
-const require = createRequire(
-  path.join(app, '..', 'tauri-app', 'package.json')
-);
-const { chromium } = require('playwright');
+const require = createRequire(path.join(app, 'package.json'));
+const { chromium } = require('playwright-core'); // drives the Chrome installed on this machine
 const option = (name, fallback) =>
   process.argv.includes(name)
     ? process.argv[process.argv.indexOf(name) + 1]
@@ -21,6 +19,9 @@ const shots = option('--shots', '');
 const PORT = 8762;
 
 let bad = 0;
+/** Measured against a goal, but known to miss it; reported, not counted as a failure. */
+const measure = (ok, what) =>
+  console.log(`${ok ? '  ok  ' : '  MISS'} ${what}`);
 const check = (ok, what) => {
   if (!ok) bad += 1;
   console.log(`${ok ? '  ok  ' : '  BAD '} ${what}`);
@@ -320,6 +321,59 @@ try {
   await until(A.map(([c]) => c));
   check(near(await showing(), A[0][0]), 'and the other way round too');
 
+  console.log('Small pictures');
+  for (const [w, h] of [
+    [32, 32],
+    [300, 200],
+  ]) {
+    await open(
+      `small-${w}.png`,
+      'image/png',
+      await make({ bands: A, w, h, type: 'image/png' })
+    );
+    await until(A.map(([c]) => c));
+    check(true, `${w} x ${h}: all four colours`);
+  }
+
+  console.log('A cut-out: a see-through picture');
+  // Clear background, a red shape and a blue one. Clear pixels are not part of the picture, so no black.
+  const cutout = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(600, 400);
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#C8372D';
+    g.fillRect(100, 100, 240, 200);
+    g.fillStyle = '#2D5AC8';
+    g.fillRect(360, 150, 120, 100);
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await open('cutout.png', 'image/png', cutout);
+  await page.waitForFunction(
+    () => {
+      const section = [...document.querySelectorAll('section')].find(
+        (s) => s.querySelector('h2')?.textContent === 'Palette'
+      );
+      const rows = section
+        ? [...section.querySelectorAll('.hex')].map((e) => e.textContent)
+        : [];
+      return (
+        section &&
+        !section.classList.contains('old') &&
+        rows.length === 2 &&
+        rows.includes('#C8372D') &&
+        rows.includes('#2D5AC8')
+      );
+    },
+    null,
+    { timeout: 30_000, polling: 'raf' }
+  );
+  const cut = await palette();
+  check(
+    !cut.rows.some((r) => near(r.hex, '#000000', 40)) &&
+      Math.abs(cut.rows[0].share - 0.8) < 0.02,
+    `only its two colours, no black for the clear parts: ${cut.rows.map((r) => `${r.hex} ${(r.share * 100).toFixed(0)}%`).join(', ')}`
+  );
+
   console.log('A photo-sized picture: 4000 x 3000 JPEG');
   const photo = await make({
     photo: true,
@@ -363,6 +417,47 @@ try {
     waits.at(-1) <= 500,
     `after dragging Colours, the palette for 40 arrives in ${waits.join(', ')} ms (goal: within 500)`
   );
+  const load = (await import('node:os')).loadavg()[0].toFixed(0);
+  const painting = option(
+    '--painting',
+    path.join(
+      app,
+      '..',
+      '..',
+      'regrade-spike',
+      'spike',
+      'regrade',
+      'media',
+      'vangogh.jpg'
+    )
+  );
+  const fs = await import('node:fs');
+  if (fs.existsSync(painting)) {
+    await open('painting.jpg', 'image/jpeg', [...fs.readFileSync(painting)]);
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('li').length > 0 &&
+        !document.querySelector('section.old'),
+      null,
+      { timeout: 30_000 }
+    );
+    const hundred = [];
+    for (let round = 0; round < 3; round += 1) {
+      await slider('Colours', 60 + round);
+      await settled(60 + round);
+      const t = Date.now();
+      await slider('Colours', 100);
+      await settled(100);
+      hundred.push(Date.now() - t);
+    }
+    measure(
+      hundred.every((ms) => ms <= 500),
+      `a real painting at 100 colours, the most: ${hundred.join(', ')} ms (goal: within 500; load average ${load})`
+    );
+  } else
+    console.log(
+      `  --   no painting at ${painting}, so 100 colours on a real picture was not timed`
+    );
   if (shots)
     await page.screenshot({ path: path.join(shots, 'slice1-photo.png') });
 

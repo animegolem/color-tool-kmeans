@@ -42,7 +42,14 @@ type Input = {
   settings: Settings;
   pixels: Uint8Array;
 };
-const wasm = WebAssembly.compileStreaming(fetch(wasmUrl));
+// Compiled once, on first use. A failed fetch is not kept, so Retry fetches again.
+let wasm: Promise<WebAssembly.Module> | null = null;
+const compiled = () =>
+  (wasm ??= WebAssembly.compileStreaming(fetch(wasmUrl)).catch(
+    (e) => ((wasm = null), Promise.reject(e))
+  ));
+/** A decode that has not answered by then has failed. */
+const DECODE_LIMIT_MS = 30_000;
 const stopped = () => new DOMException('stopped', 'AbortError');
 
 /** One worker for one job. Ending it is how the job stops, so it stops at once. */
@@ -96,7 +103,7 @@ export function createPicture() {
     work: {
       palette: async ({ input, signal }) => {
         const { pic, setv, settings, pixels } = input as Input;
-        const message = { wasm: await wasm, pixels, settings };
+        const message = { wasm: await compiled(), pixels, settings };
         const got = await inWorker<Omit<Palette, 'pic' | 'setv'>>(
           paletteWorker,
           message,
@@ -147,12 +154,24 @@ export function createPicture() {
     assert(file !== undefined, `no file for picture ${pic}`);
     const abort = new AbortController();
     decodes.set(pic, abort);
+    const late = setTimeout(() => {
+      // Too slow counts as unreadable, so a decode can never leave the picture opening forever.
+      if (decodes.get(pic) !== abort) return;
+      abort.abort();
+      decodes.delete(pic);
+      apply({
+        type: 'unreadable',
+        pic,
+        why: `took longer than ${DECODE_LIMIT_MS / 1000} s`,
+      });
+    }, DECODE_LIMIT_MS);
     type Answer = {
       decoded?: Omit<Picture, 'pic' | 'name'>;
       unreadable?: string;
     };
     inWorker<Answer>(decodeWorker, { file }, abort.signal).then(
       (answer) => {
+        clearTimeout(late);
         decodes.delete(pic);
         if (answer.decoded) {
           pictures.set(pic, { pic, name: file.name, ...answer.decoded });
@@ -165,6 +184,7 @@ export function createPicture() {
           });
       },
       (error: Error) => {
+        clearTimeout(late);
         decodes.delete(pic);
         if (error.name !== 'AbortError')
           apply({ type: 'unreadable', pic, why: error.message });

@@ -25,7 +25,10 @@
     type="file"
     accept="image/*"
     hidden
-    onchange={(e) => choose(e.currentTarget.files)}
+    onchange={(e) => {
+      choose(e.currentTarget.files);
+      e.currentTarget.value = ''; // so choosing the same file again opens it again
+    }}
   />
   {#if now.picture}
     <button

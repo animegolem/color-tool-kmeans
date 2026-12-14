@@ -1,47 +1,50 @@
 // Decodes one picture, once. The browser decodes it, so the pixels analysed are the pixels shown, colour-managed to
-// sRGB the same way. Larger pictures are scaled once to LONG_SIDE, the most the palette ever samples (quality 2).
-// The shell ends this worker to stop it.
+// sRGB the same way. Larger pictures are scaled once to LONG_SIDE, the most the palette ever samples.
+// Every way this can end answers: decoded, or unreadable with a reason. The shell ends this worker to stop it.
 export const LONG_SIDE = 2200;
 
-/** color-core reads encoded images. A BMP is the cheapest to write: a header, then the pixels, bottom row last. */
+/**
+ * color-core reads encoded images. A 32-bit BMP is the cheapest that keeps transparency: a header, then the pixels.
+ * color-core leaves out fully transparent pixels, as 1.x did.
+ */
 function bmp(
   width: number,
   height: number,
   rgba: Uint8ClampedArray
 ): Uint8Array {
-  const row = (width * 3 + 3) & ~3;
-  const out = new Uint8Array(54 + row * height);
-  const head = new DataView(out.buffer);
+  const HEAD = 14 + 108; // file header, then a BITMAPV4HEADER, which can say where alpha is
+  const out = new Uint8Array(HEAD + width * height * 4);
+  const v = new DataView(out.buffer);
   out.set([0x42, 0x4d]);
-  head.setUint32(2, out.length, true);
-  head.setUint32(10, 54, true);
-  head.setUint32(14, 40, true);
-  head.setInt32(18, width, true);
-  head.setInt32(22, -height, true); // top row first
-  head.setUint16(26, 1, true);
-  head.setUint16(28, 24, true);
-  for (let y = 0; y < height; y += 1) {
-    for (
-      let x = 0, to = 54 + y * row, from = y * width * 4;
-      x < width;
-      x += 1, to += 3, from += 4
-    ) {
-      out[to] = rgba[from + 2];
-      out[to + 1] = rgba[from + 1];
-      out[to + 2] = rgba[from];
-    }
+  v.setUint32(2, out.length, true);
+  v.setUint32(10, HEAD, true);
+  v.setUint32(14, 108, true);
+  v.setInt32(18, width, true);
+  v.setInt32(22, -height, true); // top row first
+  v.setUint16(26, 1, true);
+  v.setUint16(28, 32, true);
+  v.setUint32(30, 3, true); // BI_BITFIELDS
+  v.setUint32(34, width * height * 4, true);
+  v.setUint32(54, 0x00ff0000, true); // red
+  v.setUint32(58, 0x0000ff00, true); // green
+  v.setUint32(62, 0x000000ff, true); // blue
+  v.setUint32(66, 0xff000000, true); // alpha
+  v.setUint32(70, 0x73524742, true); // 'sRGB'
+  for (let i = 0, to = HEAD; i < rgba.length; i += 4, to += 4) {
+    out[to] = rgba[i + 2];
+    out[to + 1] = rgba[i + 1];
+    out[to + 2] = rgba[i];
+    out[to + 3] = rgba[i + 3];
   }
   return out;
 }
 
-self.onmessage = async ({ data }: MessageEvent<{ file: Blob }>) => {
+async function decode(file: Blob) {
   let full: ImageBitmap;
   try {
-    full = await createImageBitmap(data.file);
+    full = await createImageBitmap(file);
   } catch {
-    return self.postMessage({
-      unreadable: 'not a picture this browser can read',
-    });
+    return { unreadable: 'not a picture this browser can read' };
   }
   const scale = Math.min(1, LONG_SIDE / Math.max(full.width, full.height));
   const width = Math.max(1, Math.round(full.width * scale));
@@ -61,8 +64,17 @@ self.onmessage = async ({ data }: MessageEvent<{ file: Blob }>) => {
   })!;
   pad.drawImage(bitmap, 0, 0);
   const pixels = bmp(width, height, pad.getImageData(0, 0, width, height).data);
-  self.postMessage(
-    { decoded: { bitmap, pixels, width, height, original } },
-    { transfer: [bitmap, pixels.buffer] }
-  );
+  return { decoded: { bitmap, pixels, width, height, original } };
+}
+
+self.onmessage = async ({ data }: MessageEvent<{ file: Blob }>) => {
+  try {
+    const answer = await decode(data.file);
+    const transfer = answer.decoded
+      ? [answer.decoded.bitmap, answer.decoded.pixels.buffer]
+      : [];
+    self.postMessage(answer, { transfer });
+  } catch (error) {
+    self.postMessage({ unreadable: `could not be decoded: ${String(error)}` });
+  }
 };

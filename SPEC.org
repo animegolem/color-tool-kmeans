@@ -84,6 +84,10 @@ The picture's rules, accepted in =specs/Source.tla= and checked in =app/src/sour
 - Stop touching it, and the palette for the picture and settings on screen arrives (1.x finding F-C1).
 - The pixels analysed are the pixels shown: the browser decodes the picture once, scaled to at most 2200 pixels on
   its long side (the most the palette samples), and both the screen and color-core read that.
+- Fully clear pixels are not part of the picture, as in 1.x; partly clear ones count as their own colour.
+- Big pictures are sampled every 4th pixel across and down; smaller ones more densely, so a small picture still
+  gives enough samples.
+- A decode always answers, within 30 s: decoded, or unreadable with a reason.
 
 * UI Goals and Aesthetic Concept
 The September 2026 study design is the reference: =RAG/design-system/2026-09/= and the design bundles under
@@ -161,6 +165,10 @@ Built 2026-12-14 in =app/=, from the Paper round 3 sketches (A3, still). Open, d
 hue and chroma, hue and lightness, and Colours / Skip largest / Merge close are live. Waiting on Golem's look.
 Not in it: the library, Grade, films, Values, Batch, Exports, Electron, the Newsreader font (not vendored yet; a
 serif stands in). The other pages are shown in the header but are not links.
+Chosen without Golem, to look at: Colours starts at 12 and goes to 100 (1.x: 45, up to 200); Merge close starts at
+0; of several files dropped at once, the first picture opens; decoding is owned outside the Job Runner (ADR-0003).
+Known: 100 colours misses the half-second goal (What We've Proven). In Electron, the colour math is fetched by URL,
+which may need another way to load from the app's own files (slice 4).
 Run: =cd app && npm ci && npm run wasm && npm run build && npm run serve=, then open http://localhost:8761/.
 Check: =npm test=, =npm run check=, =npm run e2e= (after the build), and =node ../specs/check.mjs=.
 ** TODO Slice 2: Grade on a still picture
@@ -201,10 +209,15 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
   and palette before it stay. Two pictures opened back to back, in either order: the newest is on screen. A 4000 x
   3000 JPEG opens with its first palette in about 0.33 s; after dragging Colours, the palette for 40 colours
   arrives 0.22 to 0.26 s after letting go. A restless user (120 random opens, bad files and setting changes, 4
-  seeds): at every frame, every palette colour was a colour of the picture on screen.
+  seeds): at every frame, every palette colour was a colour of the picture on screen. Small pictures (32 x 32,
+  300 x 200) give all their colours. A cut-out PNG gives its two colours at 80 and 20%, and no black for the clear
+  parts.
+- Missed: at 100 colours, the most the slider allows, a real painting's palette arrives 0.77 to 0.98 s after the
+  slider stops (load average about 15). The goal is half a second. Up to 40 colours it is about 0.3 s.
 - The code is the model: a walk of every state =source.ts= can reach within the model's bounds gives TLC's 726.
   Planted mistakes caught: dropping the "close first" step (by the walk, and by the restless user in Chrome),
-  accepting a late decode (by the walk).
+  accepting a late decode (by the walk), a decoder that crashes after its first step (the page says it could not
+  read the picture, rather than waiting for ever).
 - Not shown: Electron, other machines, wide-gamut pictures, a real hand on the mouse. The single "switch pictures"
   check did not catch the planted "keep the old palette" mistake (the gap is a few frames); the restless user did.
 
