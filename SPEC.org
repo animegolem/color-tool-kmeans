@@ -160,9 +160,11 @@ rounds end.
 - Job Runner: =specs/JobRunner.tla=, drawn in =specs/chart/strip.svg=, and built in =app/job-runner/=.
 - The picture on screen, slice 1: =specs/Source.tla=, built in =app/src/source.ts=.
 - To write: the library of pictures, Grade's moves and saved versions, the video playhead, preferences.
-** TODO Slice 1: one picture, the Colors page, for real
+** DONE Slice 1: one picture, the Colors page, for real
+Golem, 2026-12-16: "looks good to me always more we'll adjust but i think getting to where the adjustments are just
+on the real thing is the right move." From here, design changes are made on the app, not in Paper first.
 Built 2026-12-14 in =app/=, from the Paper round 3 sketches (A3, still). Open, drop or paste a picture; the palette,
-hue and chroma, hue and lightness, and Colours / Skip largest / Merge close are live. Waiting on Golem's look.
+hue and chroma, hue and lightness, and Colours / Skip largest / Merge close are live.
 Not in it: the library, Grade, films, Values, Batch, Exports, Electron, the Newsreader font (not vendored yet; a
 serif stands in). The other pages are shown in the header but are not links.
 Chosen without Golem, to look at: Colours starts at 12 and goes to 100 (1.x: 45, up to 200); Merge close starts at
