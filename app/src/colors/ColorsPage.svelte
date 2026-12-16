@@ -7,58 +7,37 @@
   import PaletteList from './PaletteList.svelte';
   import SettingsPane from './SettingsPane.svelte';
 
-  let { picture }: { picture: PictureStore } = $props();
+  let {
+    picture,
+    over,
+    pick,
+  }: { picture: PictureStore; over: boolean; pick: () => void } = $props();
   const now = $derived(picture.now);
   const palette = $derived(now.palette.value as Palette | undefined);
+  // Skip largest hides the biggest colours here; the palette itself is always whole, for Grade.
+  const clusters = $derived(
+    palette ? palette.clusters.slice(now.facts.settings.skipLargest) : []
+  );
   // The old palette stays up while a new one is made, faded 25% toward the paper, at once (Golem, 2026-12-08).
   const old = $derived(now.palette.old);
   let selected = $state<number | null>(null);
   $effect(() => {
-    if (palette && selected !== null && selected >= palette.clusters.length)
+    if (palette && selected !== null && selected >= clusters.length)
       selected = null;
   });
-
-  const choose = (files: FileList | File[] | null | undefined) => {
-    if (files && files.length) picture.open(files);
-  };
-  let over = $state(false);
 </script>
 
-<svelte:window
-  ondragover={(e) => {
-    e.preventDefault();
-    over = true;
-  }}
-  ondragleave={(e) => {
-    if (!e.relatedTarget) over = false;
-  }}
-  ondrop={(e) => {
-    e.preventDefault();
-    over = false;
-    choose(e.dataTransfer?.files);
-  }}
-  onpaste={(e) => choose(e.clipboardData?.files)}
-/>
-
 <div class="page">
-  <SourcePane {now} {over} {choose} />
+  <SourcePane {now} {over} {pick} />
   {#if now.picture}
     <div class="figures" class:old>
       <section>
         <h2>Hue &amp; chroma</h2>
-        <HueChroma
-          clusters={palette?.clusters ?? []}
-          {selected}
-          onselect={(i) => (selected = i)}
-        />
+        <HueChroma {clusters} {selected} onselect={(i) => (selected = i)} />
       </section>
       <section>
         <h2>Hue &amp; lightness</h2>
-        <HueLightness
-          clusters={palette?.clusters ?? []}
-          {selected}
-          onselect={(i) => (selected = i)}
-        />
+        <HueLightness {clusters} {selected} onselect={(i) => (selected = i)} />
       </section>
     </div>
     <div class="side">
@@ -71,11 +50,7 @@
             >
           </p>
         {:else}
-          <PaletteList
-            clusters={palette?.clusters ?? []}
-            {selected}
-            onselect={(i) => (selected = i)}
-          />
+          <PaletteList {clusters} {selected} onselect={(i) => (selected = i)} />
         {/if}
       </section>
       <SettingsPane settings={now.facts.settings} onchange={picture.set} />

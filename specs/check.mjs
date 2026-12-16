@@ -209,9 +209,54 @@ for (const witness of S_WITNESSES) {
 }
 covered(S_FAULTS, [...S_INVARIANTS, ...S_PROPERTIES]);
 
+// Grade.tla: moving colour on Grade, the working grade and its saved versions.
+const G_INVARIANTS = ['GradeIsThisPicture', 'MovesHaveCentres'];
+const G_PROPERTIES = ['SavedNeverChange', 'NoWorkLost', 'MovedStaysPut'];
+const G_FAULTS = {
+  keepGrades: 'GradeIsThisPicture',
+  moveBlind: 'MovesHaveCentres',
+  overwrite: 'SavedNeverChange',
+  dropUnsaved: 'NoWorkLost',
+  rebaseMoved: 'MovedStaysPut',
+};
+const G_WITNESSES = ['NeverSavedFirst', 'NeverFollows', 'NeverBackToSaved'];
+const grade = (variant, invariants, properties) =>
+  tlc(
+    'Grade',
+    `MaxPictures = 2 MaxPalettes = 2 MaxMoves = 3 MaxChoices = 3 Variant = "${variant}"`,
+    invariants,
+    properties
+  );
+console.log('Grade: the design');
+{
+  const r = grade('design', G_INVARIANTS, G_PROPERTIES);
+  line(
+    r.outcome === 'holds',
+    `${r.states} states, all ${G_INVARIANTS.length + G_PROPERTIES.length} rules: ${r.outcome} ${tail(r)}`
+  );
+}
+console.log('Grade: can each rule fail?');
+for (const [fault, rule] of Object.entries(G_FAULTS)) {
+  const isProperty = G_PROPERTIES.includes(rule);
+  const r = grade(fault, isProperty ? [] : [rule], isProperty ? [rule] : []);
+  line(
+    r.outcome === 'breaks',
+    `${rule} under ${fault}: ${r.outcome} ${tail(r)}`
+  );
+}
+console.log('Grade: does the model reach the situations the rules are about?');
+for (const witness of G_WITNESSES) {
+  const r = grade('design', [witness], []);
+  line(
+    r.outcome === 'breaks',
+    `${witness} is false, as it should be: ${tail(r) || r.outcome}`
+  );
+}
+covered(G_FAULTS, [...G_INVARIANTS, ...G_PROPERTIES]);
+
 console.log(
   bad
     ? `\nFAIL (${bad})`
-    : '\nPASS, about the models only, within these bounds. Job Runner: 3 studies, 2 pages, 4 asks, 2 moves, 1 or 2 jobs at once. Source: 3 pictures opened, 2 setting changes.'
+    : '\nPASS, about the models only, within these bounds. Job Runner: 3 studies, 2 pages, 4 asks, 2 moves, 1 or 2 jobs at once. Source: 3 pictures opened, 2 setting changes. Grade: 2 pictures, 2 palettes, 3 moves, 3 choices.'
 );
 process.exit(bad ? 1 : 0);

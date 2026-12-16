@@ -115,7 +115,12 @@ export function createPicture() {
   });
 
   let snapshot = $state.raw<Snapshot>(look());
-  runner.subscribe(() => (snapshot = look()));
+  const listeners = new Set<(now: Snapshot) => void>();
+  const tell = () => {
+    snapshot = look();
+    for (const listener of [...listeners]) listener(snapshot);
+  };
+  runner.subscribe(tell);
 
   function look(): Snapshot {
     const failed = facts.failed
@@ -146,7 +151,7 @@ export function createPicture() {
         } satisfies Input);
       }
     }
-    snapshot = look();
+    tell();
   }
 
   function decode(pic: number) {
@@ -215,6 +220,12 @@ export function createPicture() {
     },
     set: (settings: Settings) => apply({ type: 'set', settings }),
     retry: () => runner.retry('palette'),
+    /** Hear every change, after it has happened. */
+    listen(listener: (now: Snapshot) => void) {
+      listeners.add(listener);
+      listener(snapshot);
+      return () => void listeners.delete(listener);
+    },
   };
 }
 export type PictureStore = ReturnType<typeof createPicture>;

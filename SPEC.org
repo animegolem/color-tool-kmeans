@@ -59,6 +59,16 @@ In the Paper file "Color Tool 2.0 — design rounds", page "Ideation — moving 
   /Avoid/: scheduler, queue, worker pool
 
 * Invariants and Hard Constraints
+The Grade page's rules, accepted in =specs/Grade.tla= and checked in =app/src/grade/grade.ts=:
+- A grade is a list of moves on a fixed set of centres, the palette it was made on, and carries them. New settings on
+  Colors never move a grade that has moves. A grade with no moves follows the newest palette.
+- A move needs centres: nothing can be dragged before the palette has arrived.
+- Saved versions never change, and their numbers are never reused.
+- Choosing a version while the work has unsaved moves saves the work first, as the next number. Reset is the one
+  deliberate discard.
+- Grades belong to the picture they were made on. Until the library exists, a new picture starts with none.
+- With no moves, the after picture is the before picture, within one level; transparency is kept.
+
 The Job Runner's rules, accepted in its model and checked in its code (=app/job-runner/=):
 - Never more jobs than seats, counting the ones still stopping.
 - Nothing runs on that the user has moved past, and no study runs twice at once.
@@ -85,6 +95,8 @@ The picture's rules, accepted in =specs/Source.tla= and checked in =app/src/sour
 - The pixels analysed are the pixels shown: the browser decodes the picture once, scaled to at most 2200 pixels on
   its long side (the most the palette samples), and both the screen and color-core read that.
 - Fully clear pixels are not part of the picture, as in 1.x; partly clear ones count as their own colour.
+- The palette is always made whole. Skip largest only hides rows on Colors (color-core drops them after
+  clustering anyway), so Grade has every centre.
 - Big pictures are sampled every 4th pixel across and down; smaller ones more densely, so a small picture still
   gives enough samples.
 - A decode always answers, within 30 s: decoded, or unreadable with a reason.
@@ -174,6 +186,13 @@ which may need another way to load from the app's own files (slice 4).
 Run: =cd app && npm ci && npm run wasm && npm run build && npm run serve=, then open http://localhost:8761/.
 Check: =npm test=, =npm run check=, =npm run e2e= (after the build), and =node ../specs/check.mjs=.
 ** TODO Slice 2: Grade on a still picture
+Built 2026-12-16 in =app/src/grade/=, from the Paper round 3 sketch (B3, still). Drag colours on the wheel (one
+colour, or as a net with a reach), Reset, Save, and choose between Original and saved versions; the after picture is
+recoloured live on the GPU. Waiting on Golem's look.
+Chosen without Golem, to look at: Move starts as a net with reach 0.12 (the spike's default), which pulls along most
+colours of a low-chroma painting; a colour counts as moved at 0.01 in OKLab; clicking the before picture opens
+another picture; Curve and the Values thumbnail are not built (Curve is shown, greyed); a new picture starts with no
+grades (the library will keep them); Grade shares Colors' work, so its palette is made there too.
 ** TODO Slice 3: films on Colors and Grade
 ** TODO Slice 4: the desktop app (Electron), with the same tests
 ** TODO First proof: scrub a two-minute MP4 and keep up
@@ -203,6 +222,20 @@ It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
   export page." Decides: Golem, after a prototype.
 
 * What We've Proven
+** 2026-12-16 Slice 2: Grade works in Chrome, as built
+- Tried: the built site in headless Chrome on this Mac, driven by =app/e2e/grade.mjs=, on flat blocks of known
+  colours, so where a dragged colour must land is known: the same sum the GPU does, run in Node.
+- Showed: with no moves the after picture equals the before within a level. A dragged red lands exactly where the
+  sum says (152,100,85 against 152,100,85) and the other colours stay. Save makes version 1; a new move is unsaved;
+  choosing the original saves it as version 2 first; version 1 comes back as saved; Reset restores the picture and
+  keeps the versions. New settings on Colors leave a moved grade as it was. A picture opened on Grade gets its
+  palette there, with no moves and no versions. A cut-out stays see-through after a move. Dragging on a real painting
+  with 100 colours, frames came every 17 ms (headless Chrome: this shows the page keeping up, not the GPU finishing).
+- The code is the model: a walk of every state =grade.ts= can reach gives TLC's 3,776. Planted mistakes caught by the
+  walk: choosing without saving unsaved work, and rebasing moved work onto a new palette.
+- Not shown: a real hand on the mouse, Electron, other machines, a GPU without room for 100 colours (the renderer
+  checks and says so).
+
 ** 2026-12-14 Slice 1 works in Chrome, as built
 - Tried: the built site (=vite build=, served by =vite preview=) in headless Chrome on this Mac, driven by
   =app/e2e/colors.mjs=, with pictures the test makes, so the right answers are known.

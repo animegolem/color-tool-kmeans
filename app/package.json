@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "serve": "vite preview",
-    "test": "node --test job-runner/*.test.ts src/*.test.ts",
+    "test": "node --test job-runner/*.test.ts src/*.test.ts src/grade/*.test.ts",
     "e2e": "node e2e/colors.mjs",
     "check": "svelte-check --workspace . --tsconfig ./tsconfig.json"
   },

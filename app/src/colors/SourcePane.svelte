@@ -1,14 +1,9 @@
 <script lang="ts">
   import type { Snapshot } from '../picture.svelte.ts';
 
-  let {
-    now,
-    over,
-    choose,
-  }: { now: Snapshot; over: boolean; choose: (f: FileList | null) => void } =
+  let { now, over, pick }: { now: Snapshot; over: boolean; pick: () => void } =
     $props();
   let canvas = $state<HTMLCanvasElement>();
-  let input = $state<HTMLInputElement>();
   // The picture is drawn from the same decoded pixels the palette is made from.
   $effect(() => {
     const p = now.picture;
@@ -20,23 +15,13 @@
 </script>
 
 <div class="source">
-  <input
-    bind:this={input}
-    type="file"
-    accept="image/*"
-    hidden
-    onchange={(e) => {
-      choose(e.currentTarget.files);
-      e.currentTarget.value = ''; // so choosing the same file again opens it again
-    }}
-  />
   {#if now.picture}
     <button
       class="picture"
       class:over
       aria-label="Open another picture"
       title="Open another picture"
-      onclick={() => input?.click()}
+      onclick={pick}
     >
       <canvas bind:this={canvas}></canvas>
     </button>
@@ -45,7 +30,7 @@
       class="empty"
       class:over
       class:busy={now.opening !== null}
-      onclick={() => input?.click()}
+      onclick={pick}
     >
       Open a picture
     </button>

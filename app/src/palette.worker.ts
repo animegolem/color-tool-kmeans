@@ -9,6 +9,8 @@ export type Cluster = {
   rgb: { r: number; g: number; b: number };
   /** L 0..1, C, h in degrees. */
   oklch: [number, number, number];
+  /** L, a, b. */
+  oklab: [number, number, number];
 };
 
 /** The pixel count, from the BMP header decode.worker.ts writes. */
@@ -33,12 +35,14 @@ self.onmessage = async ({
   try {
     const started = performance.now();
     await init({ module_or_path: data.wasm });
-    const { colours, skipLargest, mergeClose } = data.settings;
+    // Always the full palette. Skip largest only hides rows (color-core drops them after clustering), and Grade
+    // needs every centre, or a skipped colour's pixels would follow the wrong one.
+    const { colours, mergeClose } = data.settings;
     // quality is always given: without it color-core samples by max_samples, whose default is one.
     const params = {
       k: colours,
       quality: qualityFor(size(data.pixels)),
-      ignoreTopN: skipLargest,
+      ignoreTopN: 0,
       mergeThreshold: mergeClose,
     };
     const { clusters, totalSamples } = analyze_image(data.pixels, params);
@@ -47,6 +51,7 @@ self.onmessage = async ({
       share: c.share,
       rgb: c.rgb,
       oklch: c.oklch,
+      oklab: c.oklab,
     }));
     self.postMessage({
       clusters: out,
