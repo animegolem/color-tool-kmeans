@@ -23,13 +23,7 @@
   const f = $derived(grade.facts);
   const offsets = $derived(grade.offsets);
   const palette = $derived(now.palette.value as Palette | undefined);
-  const shares = $derived(
-    palette && palette.setv === f.work.base
-      ? palette.clusters.map((c) => c.share)
-      : Array(f.work.centres.length / 3).fill(
-          1 / Math.max(1, f.work.centres.length / 3)
-        )
-  );
+  const shares = $derived(Array.from(f.work.shares));
   const K = $derived(f.work.centres.length / 3);
   const movedList = $derived(
     [...Array(K).keys()].filter((j) => moved(j, offsets))
@@ -85,8 +79,10 @@
     renderer.draw(p.bitmap, w * DPR, h * DPR, f.work.centres, offsets);
   });
   let original = $state('');
-  const move = (centre: number) =>
+  const move = (centre: number) => {
     grade.apply({ type: 'move', centre, delta: [0, 0, 0], mode, reach });
+    return grade.facts.made;
+  };
   const hexAt = (j: number, C: Float32Array) =>
     hexOf(oklabToRgb([C[j * 3], C[j * 3 + 1], C[j * 3 + 2]]));
 </script>
@@ -150,9 +146,11 @@
             >Curve</span
           >
         </div>
-        {#if movedList.length}
+        {#if f.work.moves.length}
           <button class="reset" onclick={() => grade.apply({ type: 'reset' })}
-            >{movedList.length} moved · Reset</button
+            >{movedList.length
+              ? `${movedList.length} moved · Reset`
+              : 'Reset'}</button
           >
         {/if}
       </div>
@@ -162,7 +160,7 @@
           {offsets}
           {shares}
           onstart={move}
-          ondrag={(delta) => grade.apply({ type: 'adjust', delta })}
+          ondrag={(id, delta) => grade.apply({ type: 'adjust', id, delta })}
         />
       {:else}
         <div class="waiting"></div>

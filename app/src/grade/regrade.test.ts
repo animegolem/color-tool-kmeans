@@ -8,7 +8,13 @@ const red = rgbToOklab(200, 55, 45);
 const blue = rgbToOklab(45, 90, 200);
 const C = new Float32Array([...red, ...blue]);
 const on = (f: ReturnType<typeof start>) =>
-  step(f, { type: 'palette', pic: 1, palv: 1, centres: C });
+  step(f, {
+    type: 'palette',
+    pic: 1,
+    palv: 1,
+    centres: C,
+    shares: new Float32Array([0.6, 0.4]),
+  });
 
 test('no moves change nothing', () => {
   const g = on(start(1)).work;
@@ -39,7 +45,13 @@ test('one colour moves its own colour only; the other stays within a level', () 
 test('as a net, a far colour hardly follows and a near one follows more', () => {
   const near = rgbToOklab(205, 60, 50);
   const C3 = new Float32Array([...red, ...near, ...blue]);
-  let f = step(start(1), { type: 'palette', pic: 1, palv: 1, centres: C3 });
+  let f = step(start(1), {
+    type: 'palette',
+    pic: 1,
+    palv: 1,
+    centres: C3,
+    shares: new Float32Array([0.4, 0.3, 0.3]),
+  });
   f = step(f, {
     type: 'move',
     centre: 0,

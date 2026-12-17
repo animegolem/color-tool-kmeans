@@ -16,7 +16,11 @@
   const palette = $derived(now.palette.value as Palette | undefined);
   // Skip largest hides the biggest colours here; the palette itself is always whole, for Grade.
   const clusters = $derived(
-    palette ? palette.clusters.slice(now.facts.settings.skipLargest) : []
+    palette
+      ? palette.clusters.slice(
+          Math.min(now.facts.settings.skipLargest, palette.clusters.length - 1)
+        )
+      : []
   );
   // The old palette stays up while a new one is made, faded 25% toward the paper, at once (Golem, 2026-12-08).
   const old = $derived(now.palette.old);
@@ -42,7 +46,7 @@
     </div>
     <div class="side">
       <section class:old>
-        <h2>Palette</h2>
+        <h2 class="with-link">Palette <a href="#/grade">Grade →</a></h2>
         {#if now.palette.status === 'failed'}
           <p class="trouble">
             Couldn't make the palette. <button onclick={picture.retry}
@@ -82,6 +86,16 @@
   section h2 {
     padding-bottom: 8px;
     border-bottom: 1px solid var(--rule);
+  }
+  .with-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .with-link a {
+    font: 13px var(--mono);
+    color: var(--accent);
+    text-decoration: none;
   }
   .old {
     opacity: 0.75;

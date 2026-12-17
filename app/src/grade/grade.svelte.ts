@@ -19,7 +19,8 @@ export function createGrade(picture: PictureStore) {
       p.setv > facts.palv
     ) {
       const centres = new Float32Array(p.clusters.flatMap((c) => c.oklab));
-      apply({ type: 'palette', pic: p.pic, palv: p.setv, centres });
+      const shares = new Float32Array(p.clusters.map((c) => c.share));
+      apply({ type: 'palette', pic: p.pic, palv: p.setv, centres, shares });
     }
   });
 

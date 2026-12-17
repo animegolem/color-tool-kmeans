@@ -27,6 +27,7 @@ type Node = {
 };
 const centresFor = (palv: number) =>
   new Float32Array([0.5 + palv / 10, 0.1, 0.1, 0.3, -0.1, 0.05]);
+const SHARES = new Float32Array([0.6, 0.4]);
 const grade = (g: Grade) => [g.pic, g.base, g.moves.map((m) => m.id)];
 const key = (n: Node) =>
   JSON.stringify([
@@ -54,6 +55,7 @@ function moves(n: Node): Node[] {
         pic: f.pic,
         palv: f.palv + 1,
         centres: centresFor(f.palv + 1),
+        shares: SHARES,
       },
       { palettes: n.palettes + 1 }
     );
@@ -70,7 +72,13 @@ function moves(n: Node): Node[] {
     for (let k = 0; k <= f.versions.length; k += 1)
       go({ type: 'choose', n: k }, { choices: n.choices + 1 });
   if (
-    !same(f.work, { pic: f.pic, base: f.palv, centres: f.centres, moves: [] })
+    !same(f.work, {
+      pic: f.pic,
+      base: f.palv,
+      centres: f.centres,
+      shares: f.shares,
+      moves: [],
+    })
   )
     go({ type: 'reset' }, { discard: true });
   if (n.pictures < MAX_PICTURES)
@@ -155,6 +163,7 @@ test('a drag changes only its own move, never a saved one', () => {
     pic: 1,
     palv: 1,
     centres: centresFor(1),
+    shares: SHARES,
   });
   f = step(f, {
     type: 'move',
@@ -163,13 +172,16 @@ test('a drag changes only its own move, never a saved one', () => {
     mode: 'one',
     reach: 0.1,
   });
-  f = step(f, { type: 'adjust', delta: [0, 0.05, 0] });
+  f = step(f, { type: 'adjust', id: 1, delta: [0, 0.05, 0] });
   assert.deepEqual(f.work.moves[0].delta, [0, 0.05, 0]);
   f = step(f, { type: 'save' });
   assert.throws(
-    () => step(f, { type: 'adjust', delta: [0, 0.1, 0] }),
+    () => step(f, { type: 'adjust', id: 1, delta: [0, 0.1, 0] }),
     /saved move/
   );
+  // A drag whose move is gone (a new picture came mid-drag) changes nothing.
+  const g = step(f, { type: 'picture', pic: 2 });
+  assert.equal(step(g, { type: 'adjust', id: 1, delta: [0, 0.1, 0] }), g);
   assert.throws(
     () =>
       step(start(1), {

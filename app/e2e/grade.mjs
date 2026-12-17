@@ -70,6 +70,7 @@ try {
     'response',
     (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`)
   );
+  page.setDefaultTimeout(30_000); // no wait in this test may be endless
   await page.goto(`http://localhost:${PORT}/#/colors`);
 
   const make = (bands, w, h, clear = false) =>
@@ -170,6 +171,18 @@ try {
   check(
     await same(A),
     'with no moves, the after picture is the before picture, within a level'
+  );
+
+  console.log('A click is not a move');
+  const box0 = await page
+    .getByRole('slider', { name: 'colour 2', exact: true })
+    .boundingBox();
+  await page.mouse.click(box0.x + box0.width / 2, box0.y + box0.height / 2);
+  await settle();
+  check(
+    !(await page.getByRole('button', { name: /Reset/ }).isVisible()) &&
+      (await page.getByRole('button', { name: '+ Save' }).isDisabled()),
+    'clicking a dot without dragging leaves nothing to reset or save'
   );
 
   console.log('Moving one colour');
@@ -283,6 +296,77 @@ try {
   check(
     clear[3] === 0 && shape[3] === 255,
     `the clear part stays clear (alpha ${clear[3]}), the shape stays solid (${shape[3]})`
+  );
+
+  const actions = Number(option('--actions', 80));
+  let seed = Number(option('--seed', 1));
+  const rand = (n) => (
+    (seed = (seed * 1103515245 + 12345) & 0x7fffffff),
+    Math.floor((seed / 0x80000000) * n)
+  );
+  console.log(
+    `A restless user on Grade: ${actions} random things, seed ${option('--seed', 1)}`
+  );
+  const pictures = { A: await make(A, 640, 480), B: await make(B, 480, 360) };
+  let last = 'B';
+  for (let i = 0; i < actions; i += 1) {
+    const what = rand(12);
+    const count = await page.locator('.dot').count();
+    if (what < 4 && count) {
+      const b = await page
+        .locator('.dot')
+        .nth(rand(count))
+        .boundingBox()
+        .catch(() => null);
+      if (b) {
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(
+          b.x + b.width / 2 + rand(60) - 30,
+          b.y + b.height / 2 + rand(60) - 30,
+          { steps: 3 }
+        );
+        if (rand(4) === 0)
+          await open(`${(last = rand(2) ? 'A' : 'B')}.png`, pictures[last]); // a new picture mid-drag
+        await page.mouse.up();
+      }
+    } else if (what < 5) {
+      const save = page.getByRole('button', { name: '+ Save' });
+      await save.click({ force: true }); // as a hand would: it may just have been disabled
+    } else if (what < 7) {
+      const versions = await page.locator('.version').count();
+      if (versions > 1)
+        await page
+          .locator('.version')
+          .nth(rand(versions - 1))
+          .click({ force: true, timeout: 2000 })
+          .catch(() => {});
+    } else if (what < 8) {
+      const reset = page.getByRole('button', { name: /Reset/ });
+      if (await reset.isVisible())
+        await reset.click({ force: true, timeout: 2000 }).catch(() => {}); // it may just have gone
+    } else if (what < 9)
+      await page
+        .getByRole('button', { name: rand(2) ? 'one colour' : 'as a net' })
+        .click({ force: true, timeout: 2000 })
+        .catch(() => {});
+    else if (what < 10)
+      await open(`${(last = rand(2) ? 'A' : 'B')}.png`, pictures[last]);
+    else await page.waitForTimeout(rand(120));
+  }
+  await page.locator('.version', { hasText: 'Original' }).click();
+  await settle();
+  const bands = last === 'A' ? A : B;
+  // Its palette has arrived: Colours is still 3 here, so the dots need not match the bands.
+  await page.waitForFunction(
+    () => document.querySelectorAll('.dot').length >= 1,
+    null,
+    { timeout: 30_000 }
+  );
+  await settle();
+  check(
+    await same(bands),
+    'once still, choosing Original shows the last picture unchanged'
   );
 
   const painting = option(

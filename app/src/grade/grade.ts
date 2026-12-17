@@ -23,6 +23,8 @@ export type Grade = {
   readonly base: number;
   /** That palette's centres in OKLab, packed L, a, b. Empty when base is 0. */
   readonly centres: Float32Array;
+  /** Each centre's share of the picture, from the same palette, for drawing dots and percentages. */
+  readonly shares: Float32Array;
   readonly moves: readonly Move[];
 };
 export type Facts = {
@@ -30,6 +32,7 @@ export type Facts = {
   /** The newest palette for the picture, and its centres. */
   readonly palv: number;
   readonly centres: Float32Array;
+  readonly shares: Float32Array;
   readonly work: Grade;
   /** Version n is versions[n - 1]. */
   readonly versions: readonly Grade[];
@@ -40,7 +43,13 @@ export type Facts = {
 };
 export type Event =
   | { type: 'picture'; pic: number }
-  | { type: 'palette'; pic: number; palv: number; centres: Float32Array }
+  | {
+      type: 'palette';
+      pic: number;
+      palv: number;
+      centres: Float32Array;
+      shares: Float32Array;
+    }
   | {
       type: 'move';
       centre: number;
@@ -48,7 +57,8 @@ export type Event =
       mode: Move['mode'];
       reach: number;
     }
-  | { type: 'adjust'; delta: Lab }
+  /** The drag that made move id goes on. Ignored if that move is no longer the work's last. */
+  | { type: 'adjust'; id: number; delta: Lab }
   | { type: 'save' }
   | { type: 'choose'; n: number }
   | { type: 'reset' };
@@ -57,18 +67,19 @@ export function assert(ok: boolean, what: string): asserts ok {
   if (!ok) throw new Error(`Grade: ${what}`);
 }
 const NONE = new Float32Array(0);
-const original = (pic: number, base: number, centres: Float32Array): Grade => ({
-  pic,
-  base,
-  centres,
-  moves: [],
-});
+const original = (
+  pic: number,
+  base: number,
+  centres: Float32Array,
+  shares: Float32Array
+): Grade => ({ pic, base, centres, shares, moves: [] });
 
 export const start = (pic = 0): Facts => ({
   pic,
   palv: 0,
   centres: NONE,
-  work: original(pic, 0, NONE),
+  shares: NONE,
+  work: original(pic, 0, NONE, NONE),
   versions: [],
   current: 0,
   made: 0,
@@ -82,7 +93,7 @@ export const same = (a: Grade, b: Grade) =>
   a.moves.every((m, i) => m === b.moves[i]);
 const startOf = (f: Facts) =>
   f.current === 0
-    ? original(f.pic, f.work.base, f.work.centres)
+    ? original(f.pic, f.work.base, f.work.centres, f.work.shares)
     : f.versions[f.current - 1];
 export const dirty = (f: Facts) => !same(f.work, startOf(f));
 
@@ -98,9 +109,15 @@ export function step(f: Facts, e: Event): Facts {
         e.centres.length > 0 && e.centres.length % 3 === 0,
         'a palette has centres'
       );
+      assert(
+        e.shares.length * 3 === e.centres.length,
+        'a share for each centre'
+      );
       const follow = f.work.moves.length === 0 && f.current === 0;
-      const work = follow ? original(f.pic, e.palv, e.centres) : f.work;
-      return { ...f, palv: e.palv, centres: e.centres, work };
+      const work = follow
+        ? original(f.pic, e.palv, e.centres, e.shares)
+        : f.work;
+      return { ...f, palv: e.palv, centres: e.centres, shares: e.shares, work };
     }
     case 'move': {
       assert(f.work.base !== 0, 'a move needs centres');
@@ -124,11 +141,9 @@ export function step(f: Facts, e: Event): Facts {
     }
     case 'adjust': {
       // A drag goes on: its move changes. Only the move this drag made, and never one already saved.
+      // If the work changed under the drag (another version, a new picture), the drag has nothing left to move.
       const last = f.work.moves.at(-1);
-      assert(
-        last !== undefined && last.id === f.made,
-        'nothing is being dragged'
-      );
+      if (last === undefined || last.id !== e.id) return f;
       assert(!startOf(f).moves.includes(last), 'a saved move cannot change');
       const moves = [...f.work.moves.slice(0, -1), { ...last, delta: e.delta }];
       return { ...f, work: { ...f.work, moves } };
@@ -144,10 +159,16 @@ export function step(f: Facts, e: Event): Facts {
       assert(e.n >= 0 && e.n <= f.versions.length, `no version ${e.n}`);
       const kept = dirty(f) ? [...f.versions, f.work] : f.versions;
       const work =
-        e.n === 0 ? original(f.pic, f.palv, f.centres) : kept[e.n - 1];
+        e.n === 0
+          ? original(f.pic, f.palv, f.centres, f.shares)
+          : kept[e.n - 1];
       return { ...f, versions: kept, current: e.n, work };
     }
     case 'reset':
-      return { ...f, work: original(f.pic, f.palv, f.centres), current: 0 };
+      return {
+        ...f,
+        work: original(f.pic, f.palv, f.centres, f.shares),
+        current: 0,
+      };
   }
 }

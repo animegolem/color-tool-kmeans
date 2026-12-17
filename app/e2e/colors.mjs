@@ -107,8 +107,8 @@ try {
       .setInputFiles({ name, mimeType, buffer: Buffer.from(bytes) });
   const palette = () =>
     page.evaluate(() => {
-      const section = [...document.querySelectorAll('section')].find(
-        (s) => s.querySelector('h2')?.textContent === 'Palette'
+      const section = [...document.querySelectorAll('section')].find((s) =>
+        s.querySelector('h2')?.textContent.startsWith('Palette')
       );
       if (!section) return { old: false, rows: [] };
       const rows = [...section.querySelectorAll('li')].map((li) => ({
@@ -121,8 +121,8 @@ try {
   const settled = (count) =>
     page.waitForFunction(
       (n) => {
-        const section = [...document.querySelectorAll('section')].find(
-          (s) => s.querySelector('h2')?.textContent === 'Palette'
+        const section = [...document.querySelectorAll('section')].find((s) =>
+          s.querySelector('h2')?.textContent.startsWith('Palette')
         );
         if (!section || section.classList.contains('old')) return false;
         const more = parseInt(
@@ -196,6 +196,23 @@ try {
   if (shots)
     await page.screenshot({ path: path.join(shots, 'slice1-blocks.png') });
 
+  console.log('Skip largest above what the picture has');
+  await slider('Colours', 12);
+  await slider('Skip largest', 9);
+  await page.waitForFunction(
+    () => !document.querySelector('section.old'),
+    null,
+    { timeout: 30_000 }
+  );
+  await page.waitForTimeout(200);
+  check(
+    (await palette()).rows.length >= 1,
+    `the palette still shows a colour: ${(await palette()).rows.map((r) => r.hex).join(' ')}`
+  );
+  await slider('Skip largest', 0);
+  await slider('Colours', 4);
+  await settled(4);
+
   console.log('Another picture');
   // Watch every frame: a palette made from picture A must never be on screen under picture B.
   await page.evaluate(
@@ -255,8 +272,8 @@ try {
               ) <= 4
           );
         const c = document.querySelector('canvas');
-        const section = [...document.querySelectorAll('section')].find(
-          (s) => s.querySelector('h2')?.textContent === 'Palette'
+        const section = [...document.querySelectorAll('section')].find((s) =>
+          s.querySelector('h2')?.textContent.startsWith('Palette')
         );
         if (!c || !section || section.classList.contains('old')) return false;
         const d = c
@@ -350,8 +367,8 @@ try {
   await open('cutout.png', 'image/png', cutout);
   await page.waitForFunction(
     () => {
-      const section = [...document.querySelectorAll('section')].find(
-        (s) => s.querySelector('h2')?.textContent === 'Palette'
+      const section = [...document.querySelectorAll('section')].find((s) =>
+        s.querySelector('h2')?.textContent.startsWith('Palette')
       );
       const rows = section
         ? [...section.querySelectorAll('.hex')].map((e) => e.textContent)

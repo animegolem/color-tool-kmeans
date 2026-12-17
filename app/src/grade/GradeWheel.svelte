@@ -14,8 +14,9 @@
     centres: Float32Array;
     offsets: Float32Array;
     shares: number[];
-    onstart: (centre: number) => void;
-    ondrag: (delta: Lab) => void;
+    /** A drag has really begun: make its move, and say its id. */
+    onstart: (centre: number) => number;
+    ondrag: (id: number, delta: Lab) => void;
   } = $props();
   const SIZE = 320;
   const C = SIZE / 2;
@@ -31,21 +32,21 @@
   const order = $derived(
     [...Array(K).keys()].sort((a, b) => shares[b] - shares[a])
   );
-  let drag: { j: number; x0: number; y0: number; base: Lab } | null = null;
+  /** A press on a dot. It becomes a move only once the pointer has moved: a click moves nothing. */
+  let drag: { j: number; x0: number; y0: number; id: number | null } | null =
+    null;
+  const STILL = 3; // pixels
 
   function down(e: PointerEvent, j: number) {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    drag = {
-      j,
-      x0: e.clientX,
-      y0: e.clientY,
-      base: [offsets[j * 3], offsets[j * 3 + 1], offsets[j * 3 + 2]],
-    };
-    onstart(j);
+    drag = { j, x0: e.clientX, y0: e.clientY, id: null };
   }
   function move(e: PointerEvent) {
     if (!drag) return;
-    ondrag([0, (e.clientX - drag.x0) / S, -(e.clientY - drag.y0) / S]);
+    const [dx, dy] = [e.clientX - drag.x0, e.clientY - drag.y0];
+    if (drag.id === null && Math.hypot(dx, dy) < STILL) return;
+    drag.id ??= onstart(drag.j);
+    ondrag(drag.id, [0, dx / S, -dy / S]);
   }
   const up = () => (drag = null);
 </script>
