@@ -1,0 +1,36 @@
+---
+title: "Values: levels, frames, failure, removal"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks NoResultOutlivesItsImage or OnlyYouCanRetry
+    lg1: Path to the NoResultOutlivesItsImage or OnlyYouCanRetry bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: No media
+  s1: Generating value study
+  s2: Value analysis failed
+  s3: Image removed, result still coming
+  s4: Value study shown
+  s5: Retrying with no user action
+  [*] --> s0
+  s0 --> s1: you add media
+  s1 --> s2: the analysis fails
+  s1 --> s3: you remove the image (F-V2)
+  s1 --> s4: the study is ready
+  s2 --> s1: you change levels
+  s2 --> s5: the page retries by itself, forever (F-V1)
+  s3 --> s0: the result lands anyway
+  s4 --> s0: you remove the image
+  s4 --> s1: you change levels or you scrub to a frame
+  s5 --> s2: the analysis fails
+  s5 --> s4: the study is ready
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s2 bugPath
+  class s3 breaks
+  class s3 bugPath
+  class s5 breaks
+  class s5 bugPath

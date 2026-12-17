@@ -1,0 +1,44 @@
+---
+title: "Library: select, switch page, remove, clear"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks LastClickWins or NoSurpriseVideoLoad
+    lg1: Path to the LastClickWins or NoSurpriseVideoLoad bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: Nothing selected
+  s1: Still selected
+  s2: Video click parked with no page to take it
+  s3: Video switch waiting 150 ms
+  s4: Still clicked, video switch still waiting
+  s5: Video open
+  s6: Video opens on arrival, unasked
+  s7: Video open though a still was clicked last
+  [*] --> s0
+  s0 --> s1: you click a still
+  s0 --> s2: you click a video on Settings
+  s0 --> s3: you click a video
+  s1 --> s0: you press Clear All or you remove it
+  s1 --> s2: you click a video on Settings
+  s1 --> s3: you click a video
+  s2 --> s6: you later open Colors or Values (F-L2)
+  s3 --> s4: you click a still within 150 ms (F-L1)
+  s3 --> s5: the 150 ms switch timer ends
+  s4 --> s7: the 150 ms switch timer ends
+  s5 --> s0: you press Clear All or you remove it
+  s5 --> s1: you click a still
+  s5 --> s3: you click a video
+  s6 --> s5: the video finishes loading
+  s7 --> s0: you press Clear All
+  s7 --> s1: you click a still
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s2 bugPath
+  class s3 bugPath
+  class s4 bugPath
+  class s6 breaks
+  class s6 bugPath
+  class s7 breaks
+  class s7 bugPath

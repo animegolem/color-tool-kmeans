@@ -1,0 +1,446 @@
+{
+  "schema": "house-gradient-v1",
+  "artifact": {
+    "name": "color-tool implicit state machines",
+    "kind": "app",
+    "identity": "sha256:544da477f229eddb7fc2f4599a9d3a98aa2c9084538a0c66e7c1476256ee5bd7",
+    "source": "color-tool-kmeans@b4046ffa5ac1ab3348147ec8338b16077e432e39; identity = sha256 over (path, NUL, bytes, NUL) of the SKILL.md coverage-record files at that commit, in listed order (tools/label.py)"
+  },
+  "position": "asserted",
+  "claims": [
+    {
+      "id": "M1",
+      "statement": "specs/*.tla, each rule in checks.json",
+      "gloss": "Within the stated bounds, every ordering of the modelled actions keeps the 15 hold rules and breaks the 27 finding rules, as recorded.",
+      "tier": "classically verified",
+      "scope": "model",
+      "bridge": {
+        "tier": "tested",
+        "how": "each rule has a code twin in harness/ (a hold or a finding replay on the real modules); verify.mjs refuses a run where model and code disagree"
+      },
+      "qualifiers": {
+        "bound": "BatchAnalysis: Images = {i1, i2}, Params = {p0, p1}, P0 = p0, None = None, MaxToken = 4; ColorsAnalysis: Images = {a, b}, Params = {p0, p1}, P0 = p0, None = None, MaxTok = 8; ValuesAnalysis: Images = {a, b}, Levels = {l0, l1}, L0 = l0, None = None, MaxTok = 4; VideoDecode: Videos = {v1, v2}, Times = {t0, t1}, T0 = t0, None = None, MaxTok = 7; Library: Stills = {s1, s2}, Videos = {v1}, None = None; Prefs: Values = {v1, v2}, Default = d, None = None, MaxQueue = 3; ValuesVideo: Videos = {v1, v2}, Times = {t0, t1}, T0 = t0, None = None, MaxTok = 6; PasteIngest: MaxPaste = 3; VideoStrip: Videos = {v1, v2}, Long = {v2}, Modes = {film, bar}, Barcode = bar, None = None, MaxId = 5",
+        "mutation": {
+          "killed": 15,
+          "of": 15,
+          "kills": [
+            {
+              "id": "MV-BatchAnalysis.NoSupersededWrite",
+              "kind": "law-falsity",
+              "witness": "TLC finds BatchAnalysis.NoSupersededWrite broken under Variant mutNoToken"
+            },
+            {
+              "id": "MV-ColorsAnalysis.HomeSupersededNeverWrites",
+              "kind": "law-falsity",
+              "witness": "TLC finds ColorsAnalysis.HomeSupersededNeverWrites broken under Variant mutNoToken"
+            },
+            {
+              "id": "MV-ColorsAnalysis.PendingHasOwner",
+              "kind": "law-falsity",
+              "witness": "TLC finds ColorsAnalysis.PendingHasOwner broken under Variant mutNoCancelReset"
+            },
+            {
+              "id": "MV-ValuesAnalysis.NoSupersededWrite",
+              "kind": "law-falsity",
+              "witness": "TLC finds ValuesAnalysis.NoSupersededWrite broken under Variant mutNoToken"
+            },
+            {
+              "id": "MV-ValuesAnalysis.PendingHasToken",
+              "kind": "law-falsity",
+              "witness": "TLC finds ValuesAnalysis.PendingHasToken broken under Variant mutNoPendingToken"
+            },
+            {
+              "id": "MV-VideoDecode.NoSupersededPublish",
+              "kind": "law-falsity",
+              "witness": "TLC finds VideoDecode.NoSupersededPublish broken under Variant mutNoToken"
+            },
+            {
+              "id": "MV-Library.ActiveInLibrary",
+              "kind": "law-falsity",
+              "witness": "TLC finds Library.ActiveInLibrary broken under Variant mutNoSuccessor"
+            },
+            {
+              "id": "MV-Library.ActiveIsNeverRawVideo",
+              "kind": "law-falsity",
+              "witness": "TLC finds Library.ActiveIsNeverRawVideo broken under Variant mutPromoteVideo"
+            },
+            {
+              "id": "MV-Prefs.HydrateNeverWrites",
+              "kind": "law-falsity",
+              "witness": "TLC finds Prefs.HydrateNeverWrites broken under Variant mutHydrateWrites"
+            },
+            {
+              "id": "MV-ValuesVideo.NoSupersededProbeApplies",
+              "kind": "law-falsity",
+              "witness": "TLC finds ValuesVideo.NoSupersededProbeApplies broken under Variant mutNoGen"
+            },
+            {
+              "id": "MV-ValuesVideo.NoSupersededExtractPublishes",
+              "kind": "law-falsity",
+              "witness": "TLC finds ValuesVideo.NoSupersededExtractPublishes broken under Variant mutNoToken"
+            },
+            {
+              "id": "MV-ValuesVideo.ExtractingHasWork",
+              "kind": "law-falsity",
+              "witness": "TLC finds ValuesVideo.ExtractingHasWork broken under Variant mutNoRelease"
+            },
+            {
+              "id": "MV-PasteIngest.ActiveIsSaved",
+              "kind": "law-falsity",
+              "witness": "TLC finds PasteIngest.ActiveIsSaved broken under Variant mutActivateEarly"
+            },
+            {
+              "id": "MV-VideoStrip.StripIsForThisVideo",
+              "kind": "law-falsity",
+              "witness": "TLC finds VideoStrip.StripIsForThisVideo broken under Variant mutNoStaleCheck"
+            },
+            {
+              "id": "MV-VideoStrip.NoStuckBuilding",
+              "kind": "law-falsity",
+              "witness": "TLC finds VideoStrip.NoStuckBuilding broken under Variant mutNoRelease"
+            }
+          ],
+          "survivors": []
+        }
+      },
+      "evidence": {
+        "tool": "tlc",
+        "tool_version": "TLC2 1.7.4 (tla2tools.jar sha256 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88)",
+        "command": "gate/verify --mutants",
+        "last_result": "15 rules held and 27 violated as baseline.json expects; 15 of 15 hold mutants violated; 42 of 42 rules held under the proposed fix",
+        "spec_sha256": "sha256:8cdfe30bc4688c4c77daca212f38e6c9647917fe1c4e7fb6fea92c0ff4d8dd5c",
+        "bound": "BatchAnalysis: Images = {i1, i2}, Params = {p0, p1}, P0 = p0, None = None, MaxToken = 4; ColorsAnalysis: Images = {a, b}, Params = {p0, p1}, P0 = p0, None = None, MaxTok = 8; ValuesAnalysis: Images = {a, b}, Levels = {l0, l1}, L0 = l0, None = None, MaxTok = 4; VideoDecode: Videos = {v1, v2}, Times = {t0, t1}, T0 = t0, None = None, MaxTok = 7; Library: Stills = {s1, s2}, Videos = {v1}, None = None; Prefs: Values = {v1, v2}, Default = d, None = None, MaxQueue = 3; ValuesVideo: Videos = {v1, v2}, Times = {t0, t1}, T0 = t0, None = None, MaxTok = 6; PasteIngest: MaxPaste = 3; VideoStrip: Videos = {v1, v2}, Long = {v2}, Modes = {film, bar}, Barcode = bar, None = None, MaxId = 5",
+        "trusted": [
+          "native commands complete or fail once",
+          "Svelte's microtask flush order",
+          "one view mounted at a time",
+          "the atomicity rules in SKILL.md"
+        ]
+      },
+      "gaps": [
+        "SKILL.md#scope-in-house-tiers",
+        "SEMANTIC-MODEL.md#5-machines-and-how-the-gate-covers-them"
+      ]
+    },
+    {
+      "id": "C1",
+      "statement": "harness/*.spec.ts hold() and finding() cases",
+      "gloss": "41 holds pass and 35 finding replays still show their bug, on the real TypeScript and Svelte effects with native calls mocked.",
+      "tier": "tested",
+      "scope": "artifact",
+      "qualifiers": {
+        "conditional": [
+          "native calls are deferred promises resolved by the test (harness/setup-mocks.ts)",
+          "the DOM is happy-dom 14.12.3, not WebKit",
+          "F-K1 and F-K2 fix the <video> event order by hand"
+        ],
+        "mutation": {
+          "killed": 40,
+          "of": 41,
+          "kills": [
+            {
+              "id": "M-H-A1",
+              "kind": "law-falsity",
+              "witness": "H-A1 fails on src/App.svelte with `await tauriInvoke('save_file', { req: { path, data } });` changed"
+            },
+            {
+              "id": "M-H-A2",
+              "kind": "law-falsity",
+              "witness": "H-A2 fails on src/App.svelte with `} else if (!firstActivated) {` changed"
+            },
+            {
+              "id": "M-H-B1",
+              "kind": "law-falsity",
+              "witness": "H-B1 fails on src/lib/views/batch/batch-runner.svelte.ts with `const result = await composeGrid(paths);` changed"
+            },
+            {
+              "id": "M-H-B2",
+              "kind": "law-falsity",
+              "witness": "H-B2 fails on src/lib/views/batch/batch-runner.svelte.ts with `const rawResponse = await tauriInvoke('analyze_image', { req });` changed"
+            },
+            {
+              "id": "M-H-B3",
+              "kind": "law-falsity",
+              "witness": "H-B3 fails on src/lib/stores/multi-analysis.ts with `if (currentIds.has(id)) next.add(id);` changed"
+            },
+            {
+              "id": "M-H-B4",
+              "kind": "law-falsity",
+              "witness": "H-B4 fails on src/lib/views/batch/batch-runner.svelte.ts with `void reanalyze(snapshot);` changed"
+            },
+            {
+              "id": "M-H-C1",
+              "kind": "law-falsity",
+              "witness": "H-C1 fails on src/lib/stores/analysis.ts with `if (` changed"
+            },
+            {
+              "id": "M-H-C2",
+              "kind": "law-falsity",
+              "witness": "H-C2 fails on src/lib/views/home/analysis-runner.svelte.ts with `if (token !== currentToken) {` changed"
+            },
+            {
+              "id": "M-H-C3",
+              "kind": "law-falsity",
+              "witness": "H-C3 fails on src/lib/views/home/analysis-runner.svelte.ts with `currentToken += 1;` changed"
+            },
+            {
+              "id": "M-H-C4",
+              "kind": "law-falsity",
+              "witness": "H-C4 fails on src/lib/views/home/analysis-runner.svelte.ts with `() => runAnalysis(fileHandle, snapshot),` changed"
+            },
+            {
+              "id": "M-H-C5",
+              "kind": "law-falsity",
+              "witness": "H-C5 fails on src/lib/views/HomeView.svelte with `runner.scheduleAnalysisWith(activeFile, paramSnapshot, status);` changed"
+            },
+            {
+              "id": "M-H-D1",
+              "kind": "law-falsity",
+              "witness": "H-D1 fails on src/lib/views/home/video-controller.svelte.ts with `if (token !== videoDecodeToken) {` changed"
+            },
+            {
+              "id": "M-H-D2",
+              "kind": "law-falsity",
+              "witness": "H-D2 fails on src/lib/views/home/video-controller.svelte.ts with `const previous = videoDecodeQueues.get(frameId) ?? Promise.resolve();` changed"
+            },
+            {
+              "id": "M-H-D3",
+              "kind": "law-falsity",
+              "witness": "H-D3 fails on src/lib/views/home/video-controller.svelte.ts with `videoDecodeToken += 1;` changed"
+            },
+            {
+              "id": "M-H-D4",
+              "kind": "law-falsity",
+              "witness": "H-D4 fails on src/lib/views/home/video-controller.svelte.ts with `deps.clearLastRequestKey();` changed"
+            },
+            {
+              "id": "M-H-E1",
+              "kind": "law-falsity",
+              "witness": "H-E1 fails on src/lib/views/exports/colors-export-runner.svelte.ts with `if (isSaving) return;` changed"
+            },
+            {
+              "id": "M-H-K1",
+              "kind": "law-falsity",
+              "witness": "H-K1 fails on src/lib/views/home/video-controller.svelte.ts with `if (seekTarget !== null && seekTarget > 0) {` changed"
+            },
+            {
+              "id": "M-H-K2",
+              "kind": "law-falsity",
+              "witness": "H-K2 fails on src/lib/views/home/video-controller.svelte.ts with `if (_pendingSeekTime !== null) return;` changed"
+            },
+            {
+              "id": "M-H-K3",
+              "kind": "law-falsity",
+              "witness": "H-K3 fails on src/lib/views/home/video-controller.svelte.ts with `if (_pendingSeekTime !== null) return;` changed"
+            },
+            {
+              "id": "M-H-L1",
+              "kind": "law-falsity",
+              "witness": "H-L1 fails on src/lib/stores/image.ts with `if (get(activeImageId) === id) {` changed"
+            },
+            {
+              "id": "M-H-L2",
+              "kind": "law-falsity",
+              "witness": "H-L2 fails on src/lib/stores/image.ts with `if (existingByPath) entry.id = existingByPath.id;` changed"
+            },
+            {
+              "id": "M-H-L3",
+              "kind": "law-falsity",
+              "witness": "H-L3 fails on src/lib/stores/image.ts with `(item) => !item.videoPath || item.frameTimestamp != null` changed"
+            },
+            {
+              "id": "M-H-P1",
+              "kind": "law-falsity",
+              "witness": "H-P1 fails on src/lib/stores/prefs.ts with `const result = queue` changed"
+            },
+            {
+              "id": "M-H-P2",
+              "kind": "law-falsity",
+              "witness": "H-P2 fails on src/lib/stores/preferences.ts with `if (hydratingPreferences) return;` changed"
+            },
+            {
+              "id": "M-H-S1",
+              "kind": "law-falsity",
+              "witness": "H-S1 fails on src/lib/views/values/file-ingestion-values.svelte.ts with `const probe = await probeVideo(videoPath);` changed"
+            },
+            {
+              "id": "M-H-S2",
+              "kind": "law-falsity",
+              "witness": "H-S2 fails on src/lib/views/values/video-scrubber.svelte.ts with `if (token !== decodeToken) return;` changed"
+            },
+            {
+              "id": "M-H-S3",
+              "kind": "law-falsity",
+              "witness": "H-S3 fails on src/lib/views/values/video-scrubber.svelte.ts with `} finally {` changed"
+            },
+            {
+              "id": "M-H-S4",
+              "kind": "law-falsity",
+              "witness": "H-S4 fails on src/lib/views/values/video-scrubber.svelte.ts with `scrubbing = false;` changed"
+            },
+            {
+              "id": "M-H-S5",
+              "kind": "law-falsity",
+              "witness": "H-S5 fails on src/lib/views/values/file-ingestion-values.svelte.ts with `if (pendingVideoRequest?.path === videoPath) return;` changed"
+            },
+            {
+              "id": "M-H-T1",
+              "kind": "law-falsity",
+              "witness": "H-T1 fails on src/lib/views/home/video-controller.svelte.ts with `videoStripId !== stripId || videoSelection?.path !== requestPath;` changed"
+            },
+            {
+              "id": "M-H-T2",
+              "kind": "law-falsity",
+              "witness": "H-T2 fails on src/lib/views/home/video-controller.svelte.ts with `const isStale = () =>` changed"
+            },
+            {
+              "id": "M-H-T3",
+              "kind": "law-falsity",
+              "witness": "H-T3 fails on src/lib/views/home/video-controller.svelte.ts with `if (!isStale()) videoStripPending = false;` changed"
+            },
+            {
+              "id": "M-H-T4",
+              "kind": "law-falsity",
+              "witness": "H-T4 fails on src/lib/views/home/video-controller.svelte.ts with `videoStripId =` changed"
+            },
+            {
+              "id": "M-H-T5",
+              "kind": "law-falsity",
+              "witness": "H-T5 fails on src/lib/views/home/video-controller.svelte.ts with `if (!isStale()) videoStripPending = false;` changed"
+            },
+            {
+              "id": "M-H-V1",
+              "kind": "law-falsity",
+              "witness": "H-V1 fails on src/lib/stores/value-analysis.ts with `if (` changed"
+            },
+            {
+              "id": "M-H-V2",
+              "kind": "law-falsity",
+              "witness": "H-V2 fails on src/lib/stores/value-analysis.ts with `if (key.startsWith(`${imageId}:`))` changed"
+            },
+            {
+              "id": "M-H-V3",
+              "kind": "law-falsity",
+              "witness": "H-V3 fails on src/lib/views/values/value-analysis-runner.svelte.ts with `if (token !== currentToken) return;` changed"
+            },
+            {
+              "id": "M-H-V4",
+              "kind": "law-falsity",
+              "witness": "H-V4 fails on src/lib/views/values/value-analysis-runner.svelte.ts with `currentToken += 1;` changed"
+            },
+            {
+              "id": "M-H-V5",
+              "kind": "law-falsity",
+              "witness": "H-V5 fails on src/lib/views/ValuesView.svelte with `void runner.ensureAnalysis(f, lvl, mode);` changed"
+            },
+            {
+              "id": "M-H-W1",
+              "kind": "law-falsity",
+              "witness": "H-W1 fails on src/lib/compute/worker-client.ts with `worker.removeEventListener('error', handleWorkerError);` changed"
+            }
+          ],
+          "survivors": [
+            {
+              "id": "M-H-L4",
+              "class": "blind-spot-declared",
+              "why": "H-L4 cannot fail on main, where Colors has no FeedbackState; seen failing on the held IMP-208 tree"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "suite": "harness/",
+        "suite_manifest_sha256": "sha256:5fc132dbce04af375d6a5c28bfdf5a884bb9f8bc81cb07eae4e24be3c9afc3ed",
+        "command": "gate/verify --mutants",
+        "result_line": "GATE: PASS, with 36 known findings still reproducing",
+        "oracle": "each hold's own assertions; each replay's correct-behaviour predicate (harness/fixture.ts finding())"
+      },
+      "gaps": ["SKILL.md#scope-in-house-tiers"]
+    },
+    {
+      "id": "N1",
+      "statement": "harness/native/prune_tests.rs against prune_sibling_pngs in src-tauri/src/ffmpeg.rs",
+      "gloss": "The real frame prune keeps the newest files of a prefix and the one just written, leaves other prefixes alone, and deletes another video's frame after 80 writes.",
+      "tier": "tested",
+      "scope": "artifact",
+      "qualifiers": {
+        "mutation": {
+          "killed": 3,
+          "of": 3,
+          "kills": [
+            {
+              "id": "M-H-N1",
+              "kind": "law-falsity",
+              "witness": "H-N1 fails on src-tauri/src/ffmpeg.rs with `artifacts.len().saturating_sub(keep.max(1))` changed"
+            },
+            {
+              "id": "M-H-N2",
+              "kind": "law-falsity",
+              "witness": "H-N2 fails on src-tauri/src/ffmpeg.rs with `if path == output_path {` changed"
+            },
+            {
+              "id": "M-H-N3",
+              "kind": "law-falsity",
+              "witness": "H-N3 fails on src-tauri/src/ffmpeg.rs with `if !name.starts_with(prefix) || !name.ends_with(\".png\") {` changed"
+            }
+          ],
+          "survivors": []
+        }
+      },
+      "evidence": {
+        "suite": "harness/native/",
+        "suite_manifest_sha256": "sha256:5fc132dbce04af375d6a5c28bfdf5a884bb9f8bc81cb07eae4e24be3c9afc3ed",
+        "command": "gate/verify --mutants",
+        "result_line": "GATE: PASS, with 36 known findings still reproducing",
+        "oracle": "the assertions in prune_tests.rs; F-N1 panics FINDING-GONE if the other video's frame survives"
+      }
+    },
+    {
+      "id": "S1",
+      "statement": "harness/library.spec.ts H-L1",
+      "gloss": "After sampled sequences of library operations, selection and pins stay inside the library.",
+      "tier": "sampled",
+      "scope": "artifact",
+      "evidence": {
+        "generator": "fast-check fc.array(op, {maxLength: 24}) over ids a, b, c (stills) and v (video)",
+        "seeds": [20261109],
+        "count": 300,
+        "classes_generated": [
+          "setFile",
+          "appendFile",
+          "removeFile",
+          "switchToFile",
+          "togglePin on a present entry",
+          "clearFile"
+        ],
+        "classes_never_generated": [
+          "switchToVideo and its 150 ms timer",
+          "any passage of time",
+          "a mounted view",
+          "a second video",
+          "two entries with one id and different paths"
+        ],
+        "command": "gate/verify --mutants",
+        "last_result": "H-L1 passed (300 runs)"
+      }
+    },
+    {
+      "id": "A1",
+      "statement": "SEMANTIC-MODEL.md sections 1-3 and 4.4; flows/FLOWS.md; clauses in baseline.json harm lines marked inferred, reasoned, or read, not replayed",
+      "gloss": "The map of state, transitions and dependencies, the work that never reaches the screen, and the user flows, as read from the code.",
+      "tier": "asserted",
+      "scope": "artifact",
+      "evidence": {
+        "who": "cleanup-Color_Tool_K-Means (Claude Opus 5.5, session 919f6c87)",
+        "grounds": "reading the code at b4046ffa5ac1",
+        "since": "2026-11-09"
+      }
+    }
+  ],
+  "reviewed": {
+    "statements": "drafted",
+    "by": ["cleanup-Color_Tool_K-Means"],
+    "when": "2026-11-09",
+    "note": "Genga (Review Lead) read F-C1, F-V1, the F-L2 click path and the prune against the code and replayed F-C1, F-V1, F-C2, F-L2. Nothing else has a second reader."
+  }
+}

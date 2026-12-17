@@ -1,0 +1,490 @@
+[
+  {
+    "target": "H-C1",
+    "spec": "colors",
+    "edits": [
+      {
+        "file": "src/lib/stores/analysis.ts",
+        "find": "  if (\n    requestToken !== undefined &&\n    pendingAnalysisRequestToken !== requestToken\n  )\n    return;\n  pendingAnalysisRequestToken = null;\n  if (imageId) {",
+        "replace": "  pendingAnalysisRequestToken = null;\n  if (imageId) {"
+      }
+    ]
+  },
+  {
+    "target": "H-C2",
+    "spec": "colors",
+    "edits": [
+      {
+        "file": "src/lib/views/home/analysis-runner.svelte.ts",
+        "find": "      if (token !== currentToken) {\n        return;\n      }\n      deps.recordDevEvent({ computeVariant: response.variant }, 'analysis');",
+        "replace": "      deps.recordDevEvent({ computeVariant: response.variant }, 'analysis');"
+      }
+    ]
+  },
+  {
+    "target": "H-C3",
+    "spec": "colors",
+    "edits": [
+      {
+        "file": "src/lib/views/home/analysis-runner.svelte.ts",
+        "find": "    currentToken += 1;\n    if (pendingRequest) {\n      pendingRequest.controller.abort();\n      resetAnalysisPending(pendingRequest.storeToken);\n      pendingRequest = null;\n    }\n    analysisScrollLock = null;",
+        "replace": "    currentToken += 1;\n    if (pendingRequest) {\n      pendingRequest.controller.abort();\n      pendingRequest = null;\n    }\n    analysisScrollLock = null;"
+      }
+    ]
+  },
+  {
+    "target": "H-V1",
+    "spec": "values",
+    "edits": [
+      {
+        "file": "src/lib/stores/value-analysis.ts",
+        "find": "  if (\n    requestToken !== undefined &&\n    pendingValueAnalysisTokenByKey.get(key) !== requestToken\n  ) {\n    return;\n  }\n  pendingValueAnalysisTokenByKey.delete(key);\n  valueAnalysisByKey.update",
+        "replace": "  pendingValueAnalysisTokenByKey.delete(key);\n  valueAnalysisByKey.update"
+      }
+    ]
+  },
+  {
+    "target": "H-V2",
+    "spec": "values",
+    "edits": [
+      {
+        "file": "src/lib/stores/value-analysis.ts",
+        "find": "    if (key.startsWith(`${imageId}:`))\n      pendingValueAnalysisTokenByKey.delete(key);",
+        "replace": "    void key;"
+      }
+    ]
+  },
+  {
+    "target": "H-V3",
+    "spec": "values",
+    "edits": [
+      {
+        "file": "src/lib/views/values/value-analysis-runner.svelte.ts",
+        "find": "      if (token !== currentToken) return;\n      const duration = Math.round(performance.now() - startedAt);\n      void logEvent(`values:analysis:success",
+        "replace": "      const duration = Math.round(performance.now() - startedAt);\n      void logEvent(`values:analysis:success"
+      },
+      {
+        "file": "src/lib/stores/value-analysis.ts",
+        "find": "  if (\n    requestToken !== undefined &&\n    pendingValueAnalysisTokenByKey.get(key) !== requestToken\n  ) {\n    return;\n  }\n  pendingValueAnalysisTokenByKey.delete(key);\n  valueAnalysisByKey.update",
+        "replace": "  pendingValueAnalysisTokenByKey.delete(key);\n  valueAnalysisByKey.update"
+      }
+    ]
+  },
+  {
+    "target": "H-V4",
+    "spec": "values",
+    "edits": [
+      {
+        "file": "src/lib/views/values/value-analysis-runner.svelte.ts",
+        "find": "    currentToken += 1;\n    clearOwnedPending();\n    analysisScrollLock = null;",
+        "replace": "    currentToken += 1;\n    analysisScrollLock = null;"
+      }
+    ]
+  },
+  {
+    "target": "H-B1",
+    "spec": "batch",
+    "edits": [
+      {
+        "file": "src/lib/views/batch/batch-runner.svelte.ts",
+        "find": "      const result = await composeGrid(paths);\n      if (token !== currentToken) return;",
+        "replace": "      const result = await composeGrid(paths);"
+      },
+      {
+        "file": "src/lib/views/batch/batch-runner.svelte.ts",
+        "find": "    multiAnalysisState.set('analyzing');\n    if (token !== currentToken) return;\n\n    const req",
+        "replace": "    multiAnalysisState.set('analyzing');\n\n    const req"
+      }
+    ]
+  },
+  {
+    "target": "H-B2",
+    "spec": "batch",
+    "edits": [
+      {
+        "file": "src/lib/views/batch/batch-runner.svelte.ts",
+        "find": "      const rawResponse = await tauriInvoke('analyze_image', { req });\n      if (token !== currentToken) return;\n\n      const parsed = parseTauriResponse(rawResponse);\n      const clusters = parsed.clusters.map((cluster) => ({\n        count: cluster.count,\n        share: cluster.share,\n        centroidSpace: cluster.centroidSpace,\n        oklab: cluster.oklab,\n        oklch: cluster.oklch,\n        rgb: cluster.rgb,\n        hsv: cluster.hsv,\n      })) as AnalysisResult['clusters'];\n\n      const analysisResult",
+        "replace": "      const rawResponse = await tauriInvoke('analyze_image', { req });\n\n      const parsed = parseTauriResponse(rawResponse);\n      const clusters = parsed.clusters.map((cluster) => ({\n        count: cluster.count,\n        share: cluster.share,\n        centroidSpace: cluster.centroidSpace,\n        oklab: cluster.oklab,\n        oklch: cluster.oklch,\n        rgb: cluster.rgb,\n        hsv: cluster.hsv,\n      })) as AnalysisResult['clusters'];\n\n      const analysisResult"
+      }
+    ]
+  },
+  {
+    "target": "H-B3",
+    "spec": "batch",
+    "edits": [
+      {
+        "file": "src/lib/stores/multi-analysis.ts",
+        "find": "        if (currentIds.has(id)) next.add(id);\n      }\n      return next;\n    });\n    resetMultiAnalysis();",
+        "replace": "        next.add(id);\n      }\n      return next;\n    });\n    resetMultiAnalysis();"
+      }
+    ]
+  },
+  {
+    "target": "H-D1",
+    "spec": "video",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "      if (token !== videoDecodeToken) {\n        devlog('video:frameDecode:stale', 'Stale after extract', {",
+        "replace": "      if (false) {\n        devlog('video:frameDecode:stale', 'Stale after extract', {"
+      }
+    ]
+  },
+  {
+    "target": "H-D2",
+    "spec": "video",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "const previous = videoDecodeQueues.get(frameId) ?? Promise.resolve();",
+        "replace": "const previous = Promise.resolve();"
+      }
+    ]
+  },
+  {
+    "target": "H-D3",
+    "spec": "video",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "    videoDecodeToken += 1;\n    if (videoDecodeTimer) {\n      clearTimeout(videoDecodeTimer);\n      videoDecodeTimer = null;\n    }\n    if (_loadSrcTimer) {",
+        "replace": "    if (_loadSrcTimer) {"
+      },
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "    if (videoSelection?.path !== requestPath || token !== videoDecodeToken) {",
+        "replace": "    if (false) {"
+      }
+    ]
+  },
+  {
+    "target": "H-L1",
+    "spec": "library",
+    "edits": [
+      {
+        "file": "src/lib/stores/image.ts",
+        "find": "  if (get(activeImageId) === id) {\n    const remaining = get(images);",
+        "replace": "  if (false) {\n    const remaining = get(images);"
+      }
+    ]
+  },
+  {
+    "target": "H-L2",
+    "spec": "library",
+    "edits": [
+      {
+        "file": "src/lib/stores/image.ts",
+        "find": "  if (existingByPath) entry.id = existingByPath.id;\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "target": "H-L3",
+    "spec": "library",
+    "edits": [
+      {
+        "file": "src/lib/stores/image.ts",
+        "find": "      (item) => !item.videoPath || item.frameTimestamp != null",
+        "replace": "      () => true"
+      }
+    ]
+  },
+  {
+    "target": "H-P1",
+    "spec": "prefs",
+    "edits": [
+      {
+        "file": "src/lib/stores/prefs.ts",
+        "find": "    const result = queue\n      .then(task, task)",
+        "replace": "    const result = Promise.resolve()\n      .then(task, task)"
+      }
+    ]
+  },
+  {
+    "target": "H-P2",
+    "spec": "prefs",
+    "edits": [
+      {
+        "file": "src/lib/stores/preferences.ts",
+        "find": "    if (hydratingPreferences) return;\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "target": "H-W1",
+    "spec": "worker",
+    "edits": [
+      {
+        "file": "src/lib/compute/worker-client.ts",
+        "find": "      worker.removeEventListener('error', handleWorkerError);\n      worker.terminate();",
+        "replace": "      worker.removeEventListener('error', handleWorkerError);"
+      }
+    ]
+  },
+  {
+    "target": "H-E1",
+    "spec": "colors",
+    "edits": [
+      {
+        "file": "src/lib/views/exports/colors-export-runner.svelte.ts",
+        "find": "    if (isSaving) return;\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "target": "H-C4",
+    "spec": "colors",
+    "edits": [
+      {
+        "file": "src/lib/views/home/analysis-runner.svelte.ts",
+        "find": "      () => runAnalysis(fileHandle, snapshot),",
+        "replace": "      () => undefined,"
+      }
+    ]
+  },
+  {
+    "target": "H-C5",
+    "spec": "colors",
+    "edits": [
+      {
+        "file": "src/lib/views/HomeView.svelte",
+        "find": "    runner.scheduleAnalysisWith(activeFile, paramSnapshot, status);\n  });",
+        "replace": "  });"
+      }
+    ]
+  },
+  {
+    "target": "H-B4",
+    "spec": "batch",
+    "edits": [
+      {
+        "file": "src/lib/views/batch/batch-runner.svelte.ts",
+        "find": "      void reanalyze(snapshot);",
+        "replace": "      void snapshot;"
+      }
+    ]
+  },
+  {
+    "target": "H-V5",
+    "spec": "values",
+    "edits": [
+      {
+        "file": "src/lib/views/ValuesView.svelte",
+        "find": "    void runner.ensureAnalysis(f, lvl, mode);\n  });",
+        "replace": "  });"
+      }
+    ]
+  },
+  {
+    "target": "H-D4",
+    "spec": "video",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "        deps.clearLastRequestKey();\n        deps.scheduleAnalysisWith(\n          { ...entry, dataset },\n          deps.getCurrentParams()\n        );",
+        "replace": "        deps.clearLastRequestKey();"
+      }
+    ]
+  },
+  {
+    "target": "H-S1",
+    "spec": "scrubber",
+    "edits": [
+      {
+        "file": "src/lib/views/values/file-ingestion-values.svelte.ts",
+        "find": "      const probe = await probeVideo(videoPath);\n      if (generation !== videoRequestGeneration) return;",
+        "replace": "      const probe = await probeVideo(videoPath);"
+      }
+    ]
+  },
+  {
+    "target": "H-S2",
+    "spec": "scrubber",
+    "edits": [
+      {
+        "file": "src/lib/views/values/video-scrubber.svelte.ts",
+        "find": "        if (token !== decodeToken) return;\n        const framePath = response.path;",
+        "replace": "        const framePath = response.path;"
+      }
+    ]
+  },
+  {
+    "target": "H-S3",
+    "spec": "scrubber",
+    "edits": [
+      {
+        "file": "src/lib/views/values/video-scrubber.svelte.ts",
+        "find": "      } finally {\n        if (token === decodeToken) {\n          extracting = false;\n        }\n      }",
+        "replace": "      } finally {\n      }"
+      }
+    ]
+  },
+  {
+    "target": "H-S4",
+    "spec": "scrubber",
+    "edits": [
+      {
+        "file": "src/lib/views/values/video-scrubber.svelte.ts",
+        "find": "    scrubbing = false;\n    scheduleFrameExtract();",
+        "replace": "    scrubbing = false;"
+      }
+    ]
+  },
+  {
+    "target": "H-S5",
+    "spec": "scrubber",
+    "edits": [
+      {
+        "file": "src/lib/views/values/file-ingestion-values.svelte.ts",
+        "find": "    if (pendingVideoRequest?.path === videoPath) return;\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "target": "H-N1",
+    "spec": "native",
+    "edits": [
+      {
+        "file": "src-tauri/src/ffmpeg.rs",
+        "find": "artifacts.len().saturating_sub(keep.max(1))",
+        "replace": "artifacts.len().saturating_sub(keep.max(1) + 1)"
+      }
+    ]
+  },
+  {
+    "target": "H-N2",
+    "spec": "native",
+    "edits": [
+      {
+        "file": "src-tauri/src/ffmpeg.rs",
+        "find": "        if path == output_path {\n            continue;\n        }\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "target": "H-N3",
+    "spec": "native",
+    "edits": [
+      {
+        "file": "src-tauri/src/ffmpeg.rs",
+        "find": "            if !name.starts_with(prefix) || !name.ends_with(\".png\") {",
+        "replace": "            if !name.ends_with(\".png\") && false {"
+      }
+    ]
+  },
+  {
+    "target": "H-A1",
+    "spec": "ingest",
+    "edits": [
+      {
+        "file": "src/App.svelte",
+        "find": "      await tauriInvoke('save_file', { req: { path, data } });",
+        "replace": "      void tauriInvoke('save_file', { req: { path, data } });"
+      }
+    ]
+  },
+  {
+    "target": "H-A2",
+    "spec": "ingest",
+    "edits": [
+      {
+        "file": "src/App.svelte",
+        "find": "        } else if (!firstActivated) {\n          firstActivated = true;",
+        "replace": "        } else if (!firstActivated) {"
+      }
+    ]
+  },
+  {
+    "target": "H-T1",
+    "spec": "strip",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "      videoStripId !== stripId || videoSelection?.path !== requestPath;",
+        "replace": "      videoSelection?.path !== requestPath;"
+      }
+    ]
+  },
+  {
+    "target": "H-T2",
+    "spec": "strip",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "    const isStale = () =>\n      videoStripId !== stripId || videoSelection?.path !== requestPath;",
+        "replace": "    const isStale = () => false;"
+      }
+    ]
+  },
+  {
+    "target": "H-T3",
+    "spec": "strip",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "        if (!isStale()) videoStripPending = false;",
+        "replace": "        videoStripPending = false;"
+      }
+    ]
+  },
+  {
+    "target": "H-T4",
+    "spec": "strip",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "      videoStripId =\n        cached.stripId ??",
+        "replace": "      videoStripId =\n        null ??"
+      }
+    ]
+  },
+  {
+    "target": "H-T5",
+    "spec": "strip",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "        if (!isStale()) videoStripPending = false;",
+        "replace": "        if (!isStale()) void 0;"
+      }
+    ]
+  },
+  {
+    "target": "H-K1",
+    "spec": "seek",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "    if (seekTarget !== null && seekTarget > 0) {\n      videoElement.currentTime = seekTarget;\n      videoCurrentTime = seekTarget;\n    }\n    _pendingSeekTime = null;\n    if (videoElement.videoWidth",
+        "replace": "    _pendingSeekTime = null;\n    if (videoElement.videoWidth"
+      }
+    ]
+  },
+  {
+    "target": "H-K2",
+    "spec": "seek",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "    if (_pendingSeekTime !== null) return;\n    videoCurrentTime = videoElement.currentTime;",
+        "replace": "    videoCurrentTime = videoElement.currentTime;"
+      }
+    ]
+  },
+  {
+    "target": "H-K3",
+    "spec": "seek",
+    "edits": [
+      {
+        "file": "src/lib/views/home/video-controller.svelte.ts",
+        "find": "    if (_pendingSeekTime !== null) return;\n    videoCurrentTime = videoElement.currentTime;\n    pushVideoState();",
+        "replace": "    if (_pendingSeekTime !== null) return;"
+      }
+    ]
+  }
+]

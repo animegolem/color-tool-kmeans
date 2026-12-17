@@ -1,0 +1,261 @@
+{
+  "findings": {
+    "F-B1": {
+      "title": "pinning during a run lands the old pin set as a ready result",
+      "severity": "high",
+      "harm": "Pinning or unpinning during a run lands the old pin set as a Ready result.",
+      "code": "multi-analysis.ts:16-24; BatchView.svelte:155-163; batch-runner.svelte.ts:263-287",
+      "shortestPath": "Analyze > TogglePin > PinEffect > ComposeDone > AnalyzeDone"
+    },
+    "F-B2": {
+      "title": "leaving during a re-analysis strands the results page with dead controls",
+      "severity": "medium",
+      "harm": "Leaving during a re-analysis strands the results page: its controls do nothing until pins are cleared.",
+      "code": "batch-runner.svelte.ts:87-96; BatchView.svelte:141-145,173",
+      "shortestPath": "DebounceFire > Unmount > Mount"
+    },
+    "F-B3": {
+      "title": "a failed re-analysis shows no error on the results page",
+      "severity": "medium",
+      "harm": "A failed re-analysis shows no error: the page keeps the old result as if nothing happened.",
+      "code": "BatchView.svelte:390 (only render site); batch-runner.svelte.ts:191-197",
+      "shortestPath": "DebounceFire > AnalyzeFail"
+    },
+    "F-B4": {
+      "title": "params changed just before leaving are treated as analyzed on return",
+      "severity": "high",
+      "harm": "Change a Batch setting and leave within 400 ms: the old result returns under the new setting.",
+      "code": "BatchView.svelte:48-55",
+      "shortestPath": "ChangeParam > ParamEffect > Unmount > Mount"
+    },
+    "F-B5": {
+      "title": "adding an already pinned image through Add media unpins it",
+      "severity": "medium",
+      "harm": "Adding an already pinned image through Add media unpins it.",
+      "code": "BatchView.svelte:201-212; stores/image.ts:170",
+      "shortestPath": "(code replay only)"
+    },
+    "F-B6": {
+      "title": "a duplicate second file pins a ghost id and wipes the result",
+      "severity": "medium",
+      "harm": "A duplicate later in the same Add media pins a ghost id and wipes the current result.",
+      "code": "BatchView.svelte:208-212; stores/image.ts:213-223; multi-analysis.ts:52-72",
+      "shortestPath": "(code replay only)"
+    },
+    "F-C1": {
+      "title": "adding several files can leave the first one never analyzed",
+      "severity": "high",
+      "harm": "Adding two or more files on Colors leaves the first image with no analysis until a setting changes.",
+      "code": "file-ingestion.svelte.ts:117; analysis-runner.svelte.ts:68-85 (cancel keeps the key), :128-131 (key set before the work is done); HomeView.svelte:516-528",
+      "shortestPath": "AddStill(a) > Effect > IngestAppend(b) > Effect"
+    },
+    "F-C2": {
+      "title": "a parameter changed just before leaving is treated as analyzed on return",
+      "severity": "high",
+      "harm": "Move a slider and change page within 400 ms: the old palette returns under the new setting and is treated as current.",
+      "code": "HomeView.svelte:197-204; stores/analysis.ts:58 (results have no parameters)",
+      "shortestPath": "analysis done > SetParam > Effect > LeaveHome > EnterHome > Effect"
+    },
+    "F-C3": {
+      "title": "an unowned Exports completion makes Home drop its newer result",
+      "severity": "medium",
+      "harm": "An older Exports run finishing takes the pending slot from Home, so Home's newer result is thrown away.",
+      "code": "colors-export-runner.svelte.ts:102,112,115; stores/analysis.ts:84-89",
+      "shortestPath": "ExportStart > EnterHome > DebounceFire > ExportDone"
+    },
+    "F-C4": {
+      "title": "Exports analyzes the global active path, not the selected file",
+      "severity": "medium",
+      "harm": "Exports analyzes whatever the global active path says and files the result under the selected image.",
+      "code": "compute/bridge.ts:32-35; services/active-image.ts; video-controller.svelte.ts:526",
+      "shortestPath": "(code replay only)"
+    },
+    "F-C5": {
+      "title": "a failing Exports analysis retries forever without any user action",
+      "severity": "high",
+      "harm": "A failing Exports analysis restarts itself forever, with no pause and no user action.",
+      "code": "ExportsView.svelte:103-109; colors-export-runner.svelte.ts:96-119",
+      "shortestPath": "ExportStart > ExportFail > ExportStart"
+    },
+    "F-V1": {
+      "title": "a failing value analysis retries forever without any user action",
+      "severity": "high",
+      "harm": "A failing Values analysis restarts itself forever, with no pause and no user action.",
+      "code": "ValuesView.svelte:208-221",
+      "shortestPath": "SetFile > Effect > Fail > Effect"
+    },
+    "F-V2": {
+      "title": "a value analysis finishing after its image was removed still lands",
+      "severity": "low",
+      "harm": "A Values result finishing after its image was removed is still stored.",
+      "code": "stores/image.ts:247-255,287-290 (differs from value-analysis.ts:63-75)",
+      "shortestPath": "SetFile > Effect > Remove > Complete"
+    },
+    "F-V3": {
+      "title": "each Values scrub writes a new frame file that removal can never find",
+      "severity": "medium",
+      "harm": "Each Values scrub writes a new frame file; only the last can ever be cleaned up, and the 80-file prune is shared across videos.",
+      "code": "video-scrubber.svelte.ts:79-81; commands.rs:147; ffmpeg.rs:262-290",
+      "shortestPath": "(code replay only)",
+      "note": "Genga (2026-11-09): F-V3 and F-N1 are one harm, rated medium. Ordinary scrubbing feeds a prune that can delete another entry's frame. File them together under the native item."
+    },
+    "F-D1": {
+      "title": "resetting during a decode leaves the frame controls disabled",
+      "severity": "low",
+      "harm": "If a new video cannot be read while the old one was decoding, the frame controls stay disabled.",
+      "code": "video-controller.svelte.ts:120-163 (never clears frameDecoding), :376-378",
+      "shortestPath": "Load > ProbeOk > Load > ProbeFail"
+    },
+    "F-D2": {
+      "title": "a scrub right after restoring a video skips analysis of the new frame",
+      "severity": "high",
+      "harm": "Scrubbing within 250 ms of returning to a video skips analysis of the new frame: new picture, old palette.",
+      "code": "video-controller.svelte.ts:343-356,529-530",
+      "shortestPath": "Load (cached) > Step > TimerFire > Complete"
+    },
+    "F-D3": {
+      "title": "leaving a video mid-scrub restores a frame paired with the older palette",
+      "severity": "medium",
+      "harm": "Leaving a video mid-scrub restores the later frame with the palette of the earlier one.",
+      "code": "video-controller.svelte.ts:112-118,346-349",
+      "shortestPath": "Step > Load(other) > Load(back) > TimerFire > Complete"
+    },
+    "F-L1": {
+      "title": "clicking a video and then a still within 150 ms lands on the video",
+      "severity": "medium",
+      "harm": "Clicking a video and then a still within 150 ms opens the video: the last click loses.",
+      "code": "stores/image.ts:304-323,350-358",
+      "shortestPath": "ClickVideo > ClickStill > TimerFire"
+    },
+    "F-L2": {
+      "title": "a video clicked where nothing consumes it fires later, on another page",
+      "severity": "medium",
+      "harm": "A video clicked on Settings waits unseen and opens later on Colors or Values.",
+      "code": "MediaBucket.svelte:27; stores/image.ts:354-357; view-subscriptions.ts:12-24",
+      "shortestPath": "Nav(settings) > ClickVideo > TimerFire > Nav(home)",
+      "note": "Behaviour after the declared delta (interchange/color-tool-cleanup-f-l2-crash-delta.2026-11-09.patch, sha256 003f6a0c...): a video clicked on Settings or Batch is dropped when its 150 ms timer ends, so the click does nothing and says nothing. Intended for now (Genga, 2026-11-09). Do not read it as a new bug. This row is retired, and the model re-synced, when the delta lands; not before."
+    },
+    "F-L3": {
+      "title": "adding a still from Batch leaves the previous video active",
+      "severity": "medium",
+      "harm": "Adding a still from Batch leaves the previous video active alongside the new still.",
+      "code": "BatchView.svelte:201-207 (no setVideoState(null), unlike App.svelte:106 and :260)",
+      "shortestPath": "(code replay only)"
+    },
+    "F-L4": {
+      "title": "a video removed from the library and added again reopens at its old position, with its old frame",
+      "severity": "low",
+      "harm": "Removing an entry leaves its session-cache row (only clearFile clears the cache). Adding the same file again restores the old position and poster frame (replayed) and strip (read, not replayed) from that row, with no new probe (replayed). If the frame file was pruned meanwhile (F-N1), the poster points at a missing file (inferred, not replayed).",
+      "code": "stores/image.ts:269-302 (removeFile leaves videoStateCache); video-controller.svelte.ts:494-531 (cache hit restores without a probe)",
+      "shortestPath": "model: ClickVideo > TimerFire > Remove. Code replay: open v, step to 3 s, open another, remove v, add v, open v",
+      "note": "Genga (2026-11-09): close as known behaviour unless re-adding the same video restores a stale position. It does, so F-L4 stays open. It sits inside the session-cache root cause."
+    },
+    "F-P1": {
+      "title": "a reset is overwritten on disk by an edit made just before it",
+      "severity": "medium",
+      "harm": "Reset to defaults can be undone on disk by an edit made just before it: screen and disk then disagree after reload.",
+      "code": "stores/preferences.ts:129-139,149-168",
+      "shortestPath": "Edit > ResetStart > Fire > Process > Process > Hydrate"
+    },
+    "F-S1": {
+      "title": "a frame finishing during a drag pulls the handle back",
+      "severity": "medium",
+      "harm": "While you drag the Values scrubber, an extraction finishing resets the handle to that frame's time.",
+      "code": "views/ValuesView.svelte:81-85,189-190; video-scrubber.svelte.ts:43-71 (never consults scrubbing)",
+      "shortestPath": "DragEnd > TimerFire > DragStart > DragInput > ExtractOk"
+    },
+    "F-S2": {
+      "title": "a failed frame extraction tells the user nothing",
+      "severity": "medium",
+      "harm": "A failed extraction leaves the old picture under the new position, with no message anywhere.",
+      "code": "video-scrubber.svelte.ts:114-118; file-ingestion-values.svelte.ts:60-62 (a failed probe likewise)",
+      "shortestPath": "TimerFire > ExtractFail"
+    },
+    "F-S3": {
+      "title": "returning to Values after Colors moved the position shows an older frame at the new position",
+      "severity": "medium",
+      "harm": "Returning to Values shows the frame for an older position, because it only re-extracts when the video changed.",
+      "code": "views/ValuesView.svelte:189-194",
+      "shortestPath": "PositionMovedElsewhere > Mount"
+    },
+    "F-S4": {
+      "title": "a still clicked while a video is opening loses to the video",
+      "severity": "medium",
+      "harm": "On Values, clicking a still while a video is being probed is overruled when the probe finishes.",
+      "code": "stores/image.ts:304-323 (no generation bump); file-ingestion-values.svelte.ts:49-59",
+      "shortestPath": "ClickVideo > ClickStill > ProbeOk"
+    },
+    "F-S5": {
+      "title": "leaving Values while a video is opening still opens it",
+      "severity": "medium",
+      "harm": "Leaving Values mid-probe still sets the shared video state, and on held IMP-208 that is another route into the Colors crash (reasoned from route F, not replayed on 208).",
+      "code": "views/ValuesView.svelte:200-205 (ingestion has no teardown); file-ingestion-values.svelte.ts:49-59",
+      "shortestPath": "ClickVideo > Unmount > ProbeOk"
+    },
+    "F-N1": {
+      "title": "scrubbing one video deletes another video's live frame",
+      "severity": "medium",
+      "harm": "After 80 frame writes from any video, the oldest `video-frame-` file goes even while a bucket entry still points to it; the thumbnail and that entry's frame then fail to load (inferred from the callers, not replayed in the app).",
+      "code": "src-tauri/src/ffmpeg.rs:262,266-296; video-scrubber.svelte.ts:79-81 (a new file per scrub)",
+      "shortestPath": "(native replay only)",
+      "note": "Genga (2026-11-09): F-V3 and F-N1 are one harm, rated medium. Ordinary scrubbing feeds a prune that can delete another entry's frame. File them together under the native item."
+    },
+    "F-A1": {
+      "title": "a paste takes the screen when its save ends, over a later paste or a still clicked meanwhile",
+      "severity": "low",
+      "harm": "Two quick pastes can leave the earlier image active, and a paste still saving replaces a still the user clicked in the bucket meanwhile.",
+      "code": "App.svelte:240-264 (setFile after the save_file await, with no token or intent check); MediaBucket.svelte:31 (the click it overrides)",
+      "shortestPath": "Paste > PickOther > SaveDone(1)"
+    },
+    "F-A2": {
+      "title": "a failed paste tells the user nothing",
+      "severity": "low",
+      "harm": "A paste whose file cannot be saved is only logged; nothing appears.",
+      "code": "App.svelte:281-283",
+      "shortestPath": "Paste > SaveFail"
+    },
+    "F-T1": {
+      "title": "leave a video while its strip builds, come back after it finished: no strip, and none on the way",
+      "severity": "medium",
+      "harm": "The strip finished while another video was open, so it was dropped as stale; the cache holds no strip for it, and a restore from the cache schedules none. The bar stays empty and nothing is building (replayed); it stays so until the strip mode changes or Colors is reopened (read, not replayed).",
+      "code": "video-controller.svelte.ts:256-260 (dropped as stale), :494-531 (cache restore never schedules a strip)",
+      "shortestPath": "LoadNew(a) > ProbeOk(a) > LoadNew(b) > StripDone(a, stale) > LoadCached(a)"
+    },
+    "F-T2": {
+      "title": "a strip that fails, or is refused for length in barcode mode, leaves an empty bar and says nothing",
+      "severity": "low",
+      "harm": "An ffmpeg failure is logged only (replayed), and nothing asks again (read, not replayed). A barcode for a video over 90 000 frames (about an hour at 24 fps) is refused with a log line (replayed: no request, no message). Either way the bar is just empty.",
+      "code": "video-controller.svelte.ts:227-232, 267-271",
+      "shortestPath": "LoadNew(v2) > ProbeOk(v2) in barcode mode (refused); or LoadNew > ProbeOk > StripFail"
+    },
+    "F-T3": {
+      "title": "change strip mode on another video, come back: the first video shows its strip in the old mode",
+      "severity": "low",
+      "harm": "A mode change regenerates only the video on screen. A video restored from the cache shows the strip it was built with, so a filmstrip shows under barcode mode, or the reverse, until the mode is changed again (read, not replayed).",
+      "code": "video-controller.svelte.ts:277-285 (current video only), :519-522 (cached strip restored without its mode)",
+      "shortestPath": "LoadNew(a) > ProbeOk(a) > LoadNew(b) > SetMode > LoadCached(a) > StripDone(a); the replay takes the other six-step path, a strip already cached"
+    },
+    "F-T4": {
+      "title": "leave a video before its length is known, come back: it never learns it",
+      "severity": "medium",
+      "harm": "The probe answered while another video was open, so it was dropped; the cache saved a length of zero, and a restore from the cache never probes. The length stays zero and no probe is asked (replayed); the scrubber is then disabled (VideoPanel.svelte:116) and no strip can be made (read, not replayed). Reopening Colors probes again (restoreVideoSelection:585, read, not replayed).",
+      "code": "video-controller.svelte.ts:444-447 (dropped), :112-118 (zero cached), :494-531 (restore without a probe); VideoPanel.svelte:116 (scrubber disabled)",
+      "shortestPath": "LoadNew(a) > LoadNew(b) > ProbeOk(a, dropped) > LoadCached(a)",
+      "note": "Genga (2026-11-09): medium until the disabled scrubber is seen in the running app; high if it is (a normal flow broken, no way out but removing the video)."
+    },
+    "F-K1": {
+      "title": "a frame step made before the element loads is undone by the saved position; the palette is for the step",
+      "severity": "low",
+      "harm": "On a video restored from the cache, a frame step taken before the element's metadata arrives is reverted to the saved time, while the frame decoded and analysed is the stepped one. The controller and element end at the saved time while the frame decoded is the stepped one (replayed); that the player and slider then show one moment and the palette another is read, not replayed. Event order fixed by the test, not observed in WebKit.",
+      "code": "video-controller.svelte.ts:512 (pending seek kept), :603-614 (step), :622-639 (metadata applies the pending seek over the step)",
+      "shortestPath": "(code replay only) LoadCached(5 s) > Step(6 s) > Metadata"
+    },
+    "F-K2": {
+      "title": "switch away from a restored video before it loads: the next video opens at the first one's saved time",
+      "severity": "low",
+      "harm": "resetVideoState never clears the pending restore seek, so a new video whose metadata arrives next jumps to the previous video's saved time. Event order fixed by the test, not observed in WebKit.",
+      "code": "video-controller.svelte.ts:120-163 (reset leaves _pendingSeekTime), :633-639",
+      "shortestPath": "(code replay only) LoadCached(a, 5 s) > LoadNew(b) > Metadata(b)"
+    }
+  }
+}

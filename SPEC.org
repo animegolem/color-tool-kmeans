@@ -1,0 +1,321 @@
+#+TITLE: Color Tool 2.0
+#+OPTIONS: num:t
+
+* Objective Function
+A gift between artists. An instrument for seeing the colour and value structure of a picture or a film frame:
+open something, and its palette and its lights and darks are just there, quick enough to play with. Scrub a film
+and watch the palette breathe with it. Then move it: drag a colour, or bend the whole palette along a curve, and
+the picture or the playing film regrades live. Nothing waits on a server and nothing leaves your machine.
+
+It started as a present to a friend who paints, and it should still feel like one: calm, honest about what it
+is doing, and never in the way of looking.
+
+* Problem and Outcome
+** Problem
+Color Tool 1.x has not worked properly since the refactor that began in September 2026:
+- It is slow in ways the math does not explain. On 2026-11-19 a palette that takes 0.2 s on its own arrived
+  3.9 s and then 17 s after it was asked for, because nothing cancels superseded work or limits how much runs at
+  once (see [[*What We've Proven]]).
+- A review of its implicit state machines found 36 ordering bugs across 9 models. They come from a few habits:
+  state kept in two places, asynchronous results with no owner, and no cancellation or bounds.
+- It does not look like the September 2026 design, which was never built.
+
+** Outcome
+A 2.0 that runs as a website and as the same app on the desktop. One job runner owns all the work, and the app's
+behaviour is a small set of state machines written down in TLA+ before they are written in code. Colors and
+Values come first, then Batch and Exports.
+
+Regrading is part of 2.0 (Golem, 2026-12-10): the palette is something you can move, not only read. The
+spike in PR #7 showed it is cheap enough to run live on a film.
+
+** Design rulings from the Paper rounds (2026-12-10)
+In the Paper file "Color Tool 2.0 — design rounds", page "Ideation — moving colour (Dec 10)":
+- Moving colour has its own page, Grade. Colors only reads the picture and holds the analysis settings.
+- No explanatory text on screen; the screens explain themselves ("like Mario 1"). Very short tooltips where a control
+  is not obvious.
+- Nothing above the picture: no title or file details.
+- Colors keeps three settings: Colours, Skip largest, Merge close. The 1.x speed/quality slider goes; the default is
+  enough.
+- Grade: Polar or Curve, Polar first, the active one bold and larger. One reset, in the header. Saved versions in a
+  row under the picture, numbered steadily, with the Values study at the end of that row. Settings as labelled rows.
+- Films: the Grade page uses one frame with a split to drag, not two pictures. Whether a film is graded with keys over
+  time is still to be talked through.
+
+* Explicit Non-Goals
+- Repairing 1.x forward. 2.0 rebuilds the app layer (ADR-0001).
+- A system-webview shell: Tauri, or a webview mode of any other framework (ADR-0002).
+- Computing on a server, or uploading anything the user opens.
+- A third-party state-machine library. The machines are our own code.
+- Batch and Exports in the first cut. They are the second cut, not dropped.
+
+* Domain Model Glossary
+** Studies
+- Source :: The thing being studied: a still image, or one frame of a video at a given time.
+  /Avoid/: file, media, input
+- Job :: One piece of work the app does for a Source, such as a palette, a value study, a frame grab or a strip.
+  /Avoid/: task, request, run
+- Job Runner :: The one owner of every Job: it decides what runs, in what order, how many at once, and which
+  results are still wanted.
+  /Avoid/: scheduler, queue, worker pool
+
+* Invariants and Hard Constraints
+The Grade page's rules, accepted in =specs/Grade.tla= and checked in =app/src/grade/grade.ts=:
+- A grade is a list of moves on a fixed set of centres, the palette it was made on, and carries them. New settings on
+  Colors never move a grade that has moves. A grade with no moves follows the newest palette.
+- A move needs centres: nothing can be dragged before the palette has arrived.
+- Saved versions never change, and their numbers are never reused.
+- Choosing a version while the work has unsaved moves saves the work first, as the next number. Reset is the one
+  deliberate discard.
+- Grades belong to the picture they were made on. Until the library exists, a new picture starts with none.
+- With no moves, the after picture is the before picture, within one level; transparency is kept.
+
+The Job Runner's rules, accepted in its model and checked in its code (=app/job-runner/=):
+- Never more jobs than seats, counting the ones still stopping.
+- Nothing runs on that the user has moved past, and no study runs twice at once.
+- Work for the page on screen never waits behind work for a page the user left.
+- Only a result that is still wanted arrives.
+- A failed job is tried once more by itself. If it fails again, it says so and waits for Retry (Golem, 2026-12-08).
+- When the user stops, everything on screen arrives or says it failed.
+- Leaving a page pauses its work, and coming back carries on from what was kept. Golem leaned this way, and after
+  playing with it: "in practice it's so fast it barely comes up" (2026-12-08). Carrying on stays a checked alternative.
+- While a result is being replaced, the old one stays up, faded 25% to the paper, with no wait first (Golem, by feel,
+  2026-12-08). Golem, 2026-12-10: "we might just be fast enough that no fade is needed". Keep the fade until slower
+  machines have been measured; it is what a slow machine shows.
+  On a slow machine the fade itself looks strange. Golem: "it might be more appropriate to dim the UI if it's
+  projecting a wait over x". Open until the slower machines are measured.
+- A film's strip is kept between visits. It fills in left to right, and nothing drawn on it moves.
+
+The picture's rules, accepted in =specs/Source.tla= and checked in =app/src/source.ts=:
+- Only the newest picture asked for can replace the one on screen (1.x finding F-L1).
+- A palette is never shown under a picture it was not made from: a new picture closes the old one's work first. A
+  changed setting is different: the old palette stays up, faded, until the new one arrives.
+- A picture that cannot be read says so, and the one on screen stays. A failure is shown only for the last picture
+  opened.
+- Stop touching it, and the palette for the picture and settings on screen arrives (1.x finding F-C1).
+- The pixels analysed are the pixels shown: the browser decodes the picture once, scaled to at most 2200 pixels on
+  its long side (the most the palette samples), and both the screen and color-core read that.
+- Fully clear pixels are not part of the picture, as in 1.x; partly clear ones count as their own colour.
+- The palette is always made whole. Skip largest only hides rows on Colors (color-core drops them after
+  clustering anyway), so Grade has every centre.
+- Big pictures are sampled every 4th pixel across and down; smaller ones more densely, so a small picture still
+  gives enough samples.
+- A decode always answers, within 30 s: decoded, or unreadable with a reason.
+
+* UI Goals and Aesthetic Concept
+The September 2026 study design is the reference: =RAG/design-system/2026-09/= and the design bundles under
+=RAG/=. It is redrawn in Paper and reviewed in rounds with Golem before the state machines are written, because
+the screens decide which UI states the machines must model.
+
+Rules found so far:
+- In a 3D view, a label never covers the solid, at any angle. Each frame, project the solid's vertices, take
+  their convex hull, and place each label just outside it along the label's own direction; fade a label whose
+  direction points at or away from the viewer. Tested 2026-11-21 in a local prototype (not in the repo).
+
+* Verification Policy
+** Verification and Acceptance
+- A check never seen to fail counts for nothing. Every test and every TLA+ rule fails on a planted fault before
+  it passes.
+- The 1.x state-machine gate's 36 findings are 2.0's checklist. Each finding's rule must hold in 2.0, as a check
+  that was first seen to fail.
+- Results are stated in the house tiers: proved, classically verified, tested, sampled, asserted.
+
+* Architectural Decision Record
+** ADR-0001 2.0 rebuilds the app layer instead of repairing 1.x
+:PROPERTIES:
+:CUSTOM_ID: adr-0001
+:STATUS: accepted
+:END:
+Golem, 2026-11-19: the app "has never really worked post the start of this refactor". The September correctness
+branch, 22 careful commits, still left 17 of the 36 findings reproducing, including every high-severity one the
+gate could reach. So 2.0 keeps what is measured to be sound: =color-core= (the math), the export fixtures, and
+the state-machine gate. It rebuilds the state, the views and the shell. The 1.x app stays in the repo as a
+reference until 2.0 replaces it, and =RAG/PROJECT-RECORD.md= is frozen as history.
+
+** ADR-0002 Electron and Svelte 5, not a system webview or a GPU-drawn UI
+:PROPERTIES:
+:CUSTOM_ID: adr-0002
+:STATUS: accepted
+:END:
+The website and the desktop app are one Svelte 5 codebase. The desktop app runs it in Electron's own Chromium,
+so the engine is the same on every machine. =color-core= runs as WebAssembly in both. Golem ruled out system
+webviews (Tauri, MyGo's web mode) as the worst of both: a browser engine we do not control. The cost is size
+(installers of about 100 to 150 MB) and memory.
+
+Considered: GPUIX (React drawn on the GPU, with Rust linked natively) and MyGo native UI (Go drawn on the GPU,
+with a WebAssembly browser build). Both give small native apps, but both make the website a canvas-drawn build
+that is newer and riskier than an ordinary page, and MyGo cannot link the Rust math directly. Electron does
+everything 2.0 needs without either risk.
+
+** ADR-0003 One Job Runner owns all work
+:PROPERTIES:
+:CUSTOM_ID: adr-0003
+:STATUS: proposed
+:END:
+Pages never start work. They send events to the app's state machines, and the machines ask the Job Runner for
+Jobs. The Runner runs on-screen work first, cancels superseded Jobs, bounds how many run at once, and delivers
+a result only where it is still wanted. This is the fix for the pile-up measured on 2026-11-19. It stays
+proposed until the first proof shows it.
+
+One exception, on purpose (2026-12-14): decoding a picture is owned by the picture machine (=specs/Source.tla=),
+not the Runner, because a decode belongs to every page, while a Runner study belongs to one page. At most one wanted
+decode runs; a newer picture stops it, and a late answer is dropped. The model checks this.
+
+* Live Work
+** TODO Ideate 2.0 in Paper, then redraw the design with Golem
+Golem, 2026-12-10: "I think we'd want to be able to do the regrade work. It might be worth pausing and ideating in
+paper on what this all looks like." Regrading is now part of the tool, so this is ideation first, not a redraw of the
+September design. Start from =RAG/design-system/2026-09/=, the running 1.x app, the playground and the regrade
+spike (PR #7).
+** TODO Write the 2.0 TLA+ specification
+Golem, 2026-11-21: the technical part first, so the machines that don't depend on the layout come before the design
+rounds end.
+- Job Runner: =specs/JobRunner.tla=, drawn in =specs/chart/strip.svg=, and built in =app/job-runner/=.
+- The picture on screen, slice 1: =specs/Source.tla=, built in =app/src/source.ts=.
+- To write: the library of pictures, Grade's moves and saved versions, the video playhead, preferences.
+** DONE Slice 1: one picture, the Colors page, for real
+Golem, 2026-12-16: "looks good to me always more we'll adjust but i think getting to where the adjustments are just
+on the real thing is the right move." From here, design changes are made on the app, not in Paper first.
+Built 2026-12-14 in =app/=, from the Paper round 3 sketches (A3, still). Open, drop or paste a picture; the palette,
+hue and chroma, hue and lightness, and Colours / Skip largest / Merge close are live.
+Not in it: the library, Grade, films, Values, Batch, Exports, Electron, the Newsreader font (not vendored yet; a
+serif stands in). The other pages are shown in the header but are not links.
+Chosen without Golem, to look at: Colours starts at 12 and goes to 100 (1.x: 45, up to 200); Merge close starts at
+0; of several files dropped at once, the first picture opens; decoding is owned outside the Job Runner (ADR-0003).
+Known: 100 colours misses the half-second goal (What We've Proven). In Electron, the colour math is fetched by URL,
+which may need another way to load from the app's own files (slice 4).
+Run: =cd app && npm ci && npm run wasm && npm run build && npm run serve=, then open http://localhost:8761/.
+Check: =npm test=, =npm run check=, =npm run e2e= (after the build), and =node ../specs/check.mjs=.
+** TODO Slice 2: Grade on a still picture
+Built 2026-12-16 in =app/src/grade/=, from the Paper round 3 sketch (B3, still). Drag colours on the wheel (one
+colour, or as a net with a reach), Reset, Save, and choose between Original and saved versions; the after picture is
+recoloured live on the GPU. Waiting on Golem's look.
+Chosen without Golem, to look at: Move starts as a net with reach 0.12 (the spike's default), which pulls along most
+colours of a low-chroma painting; a colour counts as moved at 0.01 in OKLab; clicking the before picture opens
+another picture; Curve and the Values thumbnail are not built (Curve is shown, greyed); a new picture starts with no
+grades (the library will keep them); Grade shares Colors' work, so its palette is made there too.
+** TODO Slice 3: films on Colors and Grade
+** TODO Slice 4: the desktop app (Electron), with the same tests
+** TODO First proof: scrub a two-minute MP4 and keep up
+Shown in Chrome on 2026-12-08 (What We've Proven). Electron is still to do.
+In Chrome and in the Electron app: the palette follows within half a second of the scrub stopping, and
+superseded Jobs never pile up.
+** TODO Measure across a range of machines
+Golem finds the playground responsive on his Mac (2026-12-10). The question is slower machines. First a cheap
+gradient: Chrome's CPU slowdown on this Mac. Then small, weak VMs on the CI machines (the arm-ci box is up), with
+few cores, little memory and no GPU, so video is decoded in software as on a cheap laptop. Run
+=app/playground/e2e.mjs= on each, and keep the numbers in What We've Proven.
+** TODO Commit the palette timing bench
+The 2026-11-19 measurement below was run from a throwaway program. Bring it into the repo so it can be rerun.
+** DONE Bring the state-machine gate into the repo
+It is in =gate/=; run =gate/verify=. It covers 1.x (=tauri-app/=).
+** TODO Set up the T3 Code orchestrator so Argon can take delegated work
+
+* Open Questions
+- Where the website is hosted. Decides: Golem.
+- Whether the value study (notan) and Batch's grid composition move into =color-core= or into the page.
+  Today both are native-only, in =tauri-app/src-tauri=. Decides: the build.
+- Which video formats 2.0 must open beyond what Chromium plays (MP4/H.264, WebM), and whether the desktop app
+  adds an ffmpeg helper for the rest. Decides: Golem, after the first cut.
+
+- Whether a palette is exported as a function: a Poline-style curve (anchor colours and an easing per axis, in
+  OKLCh) fitted through the clusters, with its fit error. Golem: "at minimum that should be something on the
+  export page." Decides: Golem, after a prototype.
+
+* What We've Proven
+** 2026-12-16 Slice 2: Grade works in Chrome, as built
+- Tried: the built site in headless Chrome on this Mac, driven by =app/e2e/grade.mjs=, on flat blocks of known
+  colours, so where a dragged colour must land is known: the same sum the GPU does, run in Node.
+- Showed: with no moves the after picture equals the before within a level. A dragged red lands exactly where the
+  sum says (152,100,85 against 152,100,85) and the other colours stay. Save makes version 1; a new move is unsaved;
+  choosing the original saves it as version 2 first; version 1 comes back as saved; Reset restores the picture and
+  keeps the versions. New settings on Colors leave a moved grade as it was. A picture opened on Grade gets its
+  palette there, with no moves and no versions. A cut-out stays see-through after a move. Dragging on a real painting
+  with 100 colours, frames came every 17 ms (headless Chrome: this shows the page keeping up, not the GPU finishing).
+- The code is the model: a walk of every state =grade.ts= can reach gives TLC's 3,776. Planted mistakes caught by the
+  walk: choosing without saving unsaved work, and rebasing moved work onto a new palette.
+- Not shown: a real hand on the mouse, Electron, other machines, a GPU without room for 100 colours (the renderer
+  checks and says so).
+
+** 2026-12-14 Slice 1 works in Chrome, as built
+- Tried: the built site (=vite build=, served by =vite preview=) in headless Chrome on this Mac, driven by
+  =app/e2e/colors.mjs=, with pictures the test makes, so the right answers are known.
+- Showed: four flat colours at 40, 30, 20 and 10% come back as exactly those colours and shares. Skip largest 1
+  leaves out the red. A second picture brings its own palette. A file that is not a picture says so, and the picture
+  and palette before it stay. Two pictures opened back to back, in either order: the newest is on screen. A 4000 x
+  3000 JPEG opens with its first palette in about 0.33 s; after dragging Colours, the palette for 40 colours
+  arrives 0.22 to 0.26 s after letting go. A restless user (120 random opens, bad files and setting changes, 4
+  seeds): at every frame, every palette colour was a colour of the picture on screen. Small pictures (32 x 32,
+  300 x 200) give all their colours. A cut-out PNG gives its two colours at 80 and 20%, and no black for the clear
+  parts.
+- Missed: at 100 colours, the most the slider allows, a real painting's palette arrives 0.77 to 0.98 s after the
+  slider stops (load average about 15). The goal is half a second. Up to 40 colours it is about 0.3 s.
+- The code is the model: a walk of every state =source.ts= can reach within the model's bounds gives TLC's 726.
+  Planted mistakes caught: dropping the "close first" step (by the walk, and by the restless user in Chrome),
+  accepting a late decode (by the walk), a decoder that crashes after its first step (the page says it could not
+  read the picture, rather than waiting for ever).
+- Not shown: Electron, other machines, wide-gamut pictures, a real hand on the mouse. The single "switch pictures"
+  check did not catch the planted "keep the old palette" mistake (the gap is a few frames); the restless user did.
+
+** 2026-12-08 A film strip that is remembered
+- Why: Golem, playing: "the film strip loads in slowly and doesn't maintain it's state and reloads".
+- Tried: shots in coarse-first order from two readers, kept in the browser's storage (IndexedDB, 20 films). Raced
+  against the old strip, 8 cold browsers each, alternating, 160 shots of a two-minute 1080p film, load average 47 to 113.
+- Showed, all 160 shots, middle and range: the first time 1.8 s (1.6 to 3.4) against 2.0 s (1.7 to 2.2), so no real
+  gain. After a refresh 0.05 s (0.04 to 0.08) against 1.8 s. The 20 shots that span the film are there after about 0.4 s.
+- Not shown: longer films. Under a load average near 230 the first strip took 7 to 14 s.
+- Earlier timings that gave two readers 1.4 s against 5 to 6 s for one were wrong: they ran one after another in one
+  page, so the later ones read a film already loaded.
+
+** 2026-12-08 The Job Runner keeps up with a two-minute film in Chrome
+- Tried: the playground (=app/playground/=): a 1080p H.264 film, =color-core= as WebAssembly, a strip of 160 frames
+  made alongside, in headless Chrome on a busy M-series Mac (load average about 100 on 16 cores).
+- Showed: after a fast scrub, the palette for that moment usually arrived about 0.1 s after the last move at 16 colours,
+  and 0.2 to 0.4 s at 82, over 96,480 pixels. The half-second goal was missed in 2 of 7 runs, by single scrubs of 550
+  to 588 ms, with the load average above 110. So it is met in the ordinary case, and not yet shown on a quiet machine.
+  At 82 colours nearly all of the wait is the math, so that is what to speed up.
+- Never more than 2 workers. The palette's average colour equals the frame's. Leaving a page stopped its strip, and
+  coming back carried on from where it was. Hundreds of random actions left nothing stuck.
+- The code is the model: a walk of every state =plan.ts= can reach within the model's bounds gives TLC's four totals
+  exactly (34,485; 152,396; 31,269; 107,520). 21,500 random scripts with jobs that hang, crash or ignore being stopped
+  broke no rule (seeds 1 and 500000), and 11 planted mistakes were each caught.
+- Found by the fuzzer, and fixed: a job past its time limit gave up its seat before it had stopped.
+- Not shown: Electron, a real hand on the mouse, other machines, other formats. The notan there is a stand-in.
+- Also found: 1.x decoded the 2026-11-19 frame at 2200 pixels wide from a 1280-pixel film, so it analysed 170,500
+  samples where the film's own size would give 57,600. "The 1280x720 frame" below is the film's size, not the frame's.
+- Rerun: =node --test app/job-runner/*.test.ts= (=FUZZ_SEED= and =FUZZ_RUNS= for more), and
+  =node app/playground/e2e.mjs --film FILM.mp4= after =node scripts/wasm/build.mjs=.
+** 2026-12-08 The Job Runner design holds up, as a model
+- Tried: =specs/JobRunner.tla=, checked by TLC 1.7.4 in every order of events within 3 studies, 2 pages, 4 asks,
+  2 page moves or closes, and 1 or 2 jobs at once.
+- Showed: seven rules hold. Never more jobs than seats; nothing runs on that you moved past; no study runs twice at
+  once; on-screen work never waits behind a page you left; nothing asked for is forgotten; only what you want
+  arrives; and if you stop touching the app, everything arrives or says it failed. Each rule breaks under its
+  own planted fault, and the busy situations the rules are about are reached.
+- Found on the way: never interrupting background work is not enough. Two jobs started on one page can hold both
+  seats after you leave, and block the page you went to. So the Runner has to be able to stop them.
+- Classically verified, bounded, about the model only. There is no code yet, and it assumes every job ends.
+- Rerun: =node specs/check.mjs= (about 15 seconds).
+** 2026-12-08 The 1.x gate was recovered whole, and is now in git
+- Tried: the gate's folder (=~/RAG/Skills=, never versioned) was gone, so its files were rebuilt by replaying the
+  edits in the November session transcript.
+- Showed: the regenerated manifest has the same sha256 recorded on 2026-11-09 (=d8d97d8e...=), so all 38 pinned
+  files are byte-identical. They were then formatted and given repo-relative paths, and the gate rerun with the
+  same result: 36 known findings, and 43 of 44 code checks and 15 of 15 model rules seen to fail when broken.
+- Rerun: =gate/verify --mutants=.
+** 2026-11-19 The palette math is not what made 1.x slow
+- Tried: =color_core::analyze= on the 1280x720 frame from that morning's session, with the logged parameters
+  (82 clusters, quality 2, 40 iterations at most, seed 1), on an M-series Mac under heavy load (load average 16
+  to 32 on 16 cores).
+- Showed: 0.16 to 0.2 s per palette, always reaching the 40-iteration cap. 16 clusters took 0.04 s and settled
+  in 10 iterations.
+- In the app that morning, the same work arrived 3.9 s and 17.4 s after it was asked for, while a barcode strip of
+  3,608 frames ran for 27 s alongside it. So most of the wait was contention and queueing.
+- Rerun: owed. The bench was a throwaway program; see Live Work.
+** 2026-11-21 Live regrade fits in a frame, and e-means beats Lloyd per pass
+- Tried: the regrade spike (=spike/regrade/=, PR #7): a WebGL2 regrade by cluster, with streaming e-means
+  re-clustering a 1080p film every frame; and a JS port of e-means (faiss, MIT) against Lloyd on two paintings.
+- Showed: a 4.6 MP still regrades in 1.3 to 3.4 ms; 1080p at 60 frames a second with per-frame re-clustering
+  missed 6 of 1,145 frames. At equal passes e-means' error is far below Lloyd's; five epochs match 40 Lloyd
+  iterations in about a sixth of the time. Real color-core (180,000 samples) runs 27 iterations at 8 colours and
+  reaches its 40 cap at 16 or more on the Van Gogh, but only at 64 on the Sorolla.
+- Not shown: Electron, hand feel, HDR. Rerun: =spike/regrade/RESULTS.md=.

@@ -1,0 +1,25 @@
+{
+  "name": "color-tool",
+  "version": "2.0.0-dev",
+  "private": true,
+  "type": "module",
+  "description": "Color Tool 2.0: the app. Steered by ../SPEC.org.",
+  "scripts": {
+    "wasm": "node ../scripts/wasm/build.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite preview",
+    "test": "node --test job-runner/*.test.ts src/*.test.ts src/grade/*.test.ts",
+    "e2e": "node e2e/colors.mjs && node e2e/grade.mjs",
+    "check": "svelte-check --workspace . --tsconfig ./tsconfig.json"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "6.2.1",
+    "@types/node": "22.19.7",
+    "playwright-core": "1.64.0",
+    "svelte": "5.39.6",
+    "svelte-check": "4.3.2",
+    "typescript": "5.9.2",
+    "vite": "7.3.1"
+  }
+}

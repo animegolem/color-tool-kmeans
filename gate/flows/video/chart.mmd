@@ -1,0 +1,48 @@
+---
+title: "Video: load, probe, frame, scrub, return"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks ControlsNeverStick or PaletteMatchesFrame
+    lg1: Path to the ControlsNeverStick or PaletteMatchesFrame bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: No video
+  s1: Reading the video
+  s2: Restoring the earlier frame
+  s3: Frame and palette shown
+  s4: Decoding a frame
+  s5: Video unreadable
+  s6: New frame, palette from another frame
+  s7: Frame shown, analyzing
+  s8: Reading the next video, old decode running
+  s9: Frame controls disabled
+  [*] --> s0
+  s0 --> s1: you open a video
+  s0 --> s2: you return to a video seen before
+  s1 --> s4: the video is readable
+  s1 --> s5: the video cannot be read
+  s2 --> s3: the frame is ready
+  s2 --> s6: you scrub within 250 ms (F-D2)
+  s3 --> s0: you leave the video
+  s3 --> s4: you scrub
+  s4 --> s7: the frame is ready
+  s4 --> s8: you open another video mid-decode
+  s5 --> s0: you leave the video
+  s6 --> s0: you leave the video
+  s6 --> s4: you scrub
+  s7 --> s3: the palette is ready
+  s8 --> s4: the video is readable
+  s8 --> s9: the new video cannot be read (F-D1)
+  s9 --> s0: you leave the video
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s2 bugPath
+  class s4 bugPath
+  class s6 breaks
+  class s6 bugPath
+  class s8 bugPath
+  class s9 breaks
+  class s9 bugPath

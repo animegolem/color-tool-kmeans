@@ -1,0 +1,55 @@
+---
+title: "Batch: pin, analyze, change, leave"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks ErrorsAreVisible or ResultsDescribeTheCurrentPins or ResultsPageStaysLive
+    lg1: Path to the ErrorsAreVisible or ResultsDescribeTheCurrentPins or ResultsPageStaysLive bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: Fewer than two pins
+  s1: Pins chosen
+  s2: Building the grid
+  s3: Analyzing the grid
+  s4: Failed, error shown
+  s5: Still running for the old pins
+  s6: Results shown
+  s7: Results for other pins shown as current
+  s8: Results shown, re-analyzing
+  s9: Old results, error not shown
+  s10: Results shown, controls do nothing
+  [*] --> s0
+  s0 --> s1: you pin two images
+  s1 --> s0: you clear the pins
+  s1 --> s2: you press Analyze
+  s2 --> s3: the grid is ready
+  s2 --> s4: the grid fails
+  s2 --> s5: you change pins during the run (F-B1)
+  s3 --> s4: the analysis fails
+  s3 --> s5: you change pins during the run (F-B1)
+  s3 --> s6: the analysis finishes
+  s4 --> s1: you change the pins
+  s5 --> s7: the old run finishes
+  s6 --> s1: you change the pins
+  s6 --> s8: you change a setting
+  s7 --> s1: you change the pins
+  s8 --> s6: the analysis finishes
+  s8 --> s9: the re-analysis fails (F-B3)
+  s8 --> s10: you leave during the re-analysis (F-B2)
+  s9 --> s1: you change the pins
+  s10 --> s1: you change the pins
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s2 bugPath
+  class s3 bugPath
+  class s5 bugPath
+  class s6 bugPath
+  class s7 breaks
+  class s7 bugPath
+  class s8 bugPath
+  class s9 breaks
+  class s9 bugPath
+  class s10 breaks
+  class s10 bugPath
